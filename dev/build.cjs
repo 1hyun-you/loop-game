@@ -14,6 +14,8 @@ const { packInstallationArt } = require('./pack-installation-art.cjs');
 const { packMiscArt } = require('./pack-misc-art.cjs');
 const { packBasicWeaponArt } = require('./pack-basic-weapon-art.cjs');
 const { packSovereignArt } = require('./pack-sovereign-art.cjs');
+const { execFileSync } = require('child_process');
+const dotData = name => execFileSync(process.execPath, [path.join(__dirname, name)], { maxBuffer: 1 << 28 }).toString();   // 0.76~ 도트 묶음 (build.sh와 같은 위치)
 const files=[...sh.matchAll(/src\/[\w-]+\.(?:html|js)/g)].map(x=>x[0]);
 fs.writeFileSync(path.join(root,'index.html'),files.map(file => {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
@@ -30,6 +32,8 @@ fs.writeFileSync(path.join(root,'index.html'),files.map(file => {
   if (file === 'src/installation-art.js') return packInstallationArt() + source;
   if (file === 'src/misc-art.js') return packMiscArt() + source;
   if (file === 'src/sovereign-art.js') return packSovereignArt() + source;
+  if (file === 'src/dot76.js') return dotData('pack-dot-heroes.cjs') + source;
+  if (file === 'src/dot77.js') return dotData('pack-dot-enemies.cjs') + source;
   return source;
 }).join('')+'\n</script>\n');
 console.log('Built '+files.length+' sources.');

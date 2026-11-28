@@ -98,6 +98,7 @@
 - 이름: <대상>_<동작>_<방향>_<번호>.png (예: berserker_walk_down_1.png), 확인용 확대본은 _preview 붙임
 - GPT 원본: assets/dot-src/<대상>/ (가로 약 512, 0.5MB 이하) / 완성 도트: assets/dot/<대상>/
 - ★0.76 게임 적용(회차 106, 인물 8명·흰 형체): `python3 dev/dot/pack_heroes.py` → assets/dot/heroes/<인물>.png·.json(한 줄 = 한 동작) → 결합 시 dev/pack-dot-heroes.cjs → src/dot76.js가 그림 / 1칸 = 1 CSS 픽셀, 발바닥 = 그림 높이 − 4번 줄 / 설정 '캐릭터 그림'(새 도트·옛 그림) / GPT 그림이 바뀌면 pack_heroes.py만 다시 실행
+- ★0.77 게임 적용(회차 107, 적 전부): `python3 dev/dot/pack_enemies.py` → assets/dot/enemies/<묶음>.png·.json(키 = 동작, 정예 'elite_', 젤리 새끼 'small_', 값 [y, 폭, 높이, 장 수, 발바닥 줄, 윗줄]) → 결합 시 dev/pack-dot-enemies.cjs → src/dot77.js / 1칸 = 1 CSS 픽셀, 발바닥 = 그림이 있는 맨 아래 줄, 오른쪽 옆모습·캐릭터가 왼쪽이면 뒤집기 / 정예 금빛·격노 붉은 테두리 = 코드 1칸 외곽선 / 체력 막대·우두머리 이름은 그림 위로, 옛 임시 왕관·수문장 도트 관은 새 그림일 때 생략 / 그림 없는 동작(수문장 굳는 틈·기절 = 이동 1장째, 쓰러짐 = 기존 연출에 이동 1장째) / 크기 관찰: 수문장·마왕은 그림이 충돌 반경보다 큼(세렌 그림 폭 ≈ 충돌 지름 2.3배, 마왕 그림 폭 ≈ 화면 폭 60%) — 실기기 확인 후 결정
 
 ## 8. 인물 외형 기준 (회차 101, Claude 작성 · 사용자 승인 전 가안)
 
