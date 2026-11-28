@@ -21,7 +21,27 @@ import * as warSoul from "./src/fx/game/war-soul.js";
 import * as warGash from "./src/fx/game/war-gash.js";
 import * as warWave from "./src/fx/game/war-wave.js";
 import * as warQuake from "./src/fx/game/war-quake.js";
-const MODS = { swordSlash, heavyCleave, spinSlash, thrust, clawSwipe, spiritFlame, groundPound, groundSlam, earthSpike, flamePillar, smallExplosion, warBolt, warBeat, warDome, warRoar, warDrain, warBlades, warSoul, warGash, warWave, warQuake };
+import * as rogCut from "./src/fx/game/rog-cut.js";
+import * as rogLine from "./src/fx/game/rog-line.js";
+import * as rogRift from "./src/fx/game/rog-rift.js";
+import * as rogPuff from "./src/fx/game/rog-puff.js";
+import * as rogGlint from "./src/fx/game/rog-glint.js";
+import * as rogX from "./src/fx/game/rog-x.js";
+import * as rogWound from "./src/fx/game/rog-wound.js";
+import * as rogBurst from "./src/fx/game/rog-burst.js";
+import * as rogIssen from "./src/fx/game/rog-issen.js";
+import * as rogGale from "./src/fx/game/rog-gale.js";
+import * as rogStar from "./src/fx/game/rog-star.js";
+import * as rogKburst from "./src/fx/game/rog-kburst.js";
+import * as rogBlast from "./src/fx/game/rog-blast.js";
+import * as rogThread from "./src/fx/game/rog-thread.js";
+import * as rogTear from "./src/fx/game/rog-tear.js";
+import * as rogRipple from "./src/fx/game/rog-ripple.js";
+import * as rogHand from "./src/fx/game/rog-hand.js";
+import * as rogMark from "./src/fx/game/rog-mark.js";
+import * as rogWhirl from "./src/fx/game/rog-whirl.js";
+const MODS = { swordSlash, heavyCleave, spinSlash, thrust, clawSwipe, spiritFlame, groundPound, groundSlam, earthSpike, flamePillar, smallExplosion, warBolt, warBeat, warDome, warRoar, warDrain, warBlades, warSoul, warGash, warWave, warQuake, rogCut, rogLine, rogRift, rogPuff, rogGlint, rogX, rogWound, rogBurst, rogIssen, rogGale, rogStar, rogKburst, rogBlast, rogThread, rogTear, rogRipple, rogHand, rogMark, rogWhirl };
+// 0.78 도적 이펙트 rog* (회차 108)
 // 연기: 회보라 → 흙먼지 갈색 (자홍 금지 규칙과 거리 두기)
 ["#6e5a40", "#54442f", "#3e3224", "#2a2119", "#1a140f"].forEach((c, i) => (SMOKE_RAMP[i] = hex(c)));
 /** 나눠 굽기: job.step(ms) 를 여러 프레임에 걸쳐 불러 화면 끊김 없이 굽기. put(i, rgba, w, h) 로 한 장씩 넘김 */
