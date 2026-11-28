@@ -34,6 +34,7 @@ fs.writeFileSync(path.join(root,'index.html'),files.map(file => {
   if (file === 'src/sovereign-art.js') return packSovereignArt() + source;
   if (file === 'src/dot76.js') return dotData('pack-dot-heroes.cjs') + source;
   if (file === 'src/dot77.js') return dotData('pack-dot-enemies.cjs') + source;
+  if (file === 'src/dot79.js') return dotData('pack-dot-world.cjs') + source;
   return source;
 }).join('')+'\n</script>\n');
 console.log('Built '+files.length+' sources.');
