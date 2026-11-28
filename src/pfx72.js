@@ -4,6 +4,7 @@
    • 다 구워지기 전에는 각 인물의 옛 그리기(임시 도형)를 그대로 씀 (PFX72.on(키)로 확인)
    • 반투명·빛 번짐 허용 (DOT_STYLE 1장 이펙트 예외), 연기는 흙먼지 갈색 (pfx-lib 안에서 교체)
    • 지금은 광전사 전용 키만 등록 (시범), 다른 인물은 같은 틀로 키를 추가
+   • 0.75: 인스턴스 이동(vx·vy, 투기살 검기), 대지 분쇄 warQuake·칼무덤 탑다운 돔·피의 갈증 핏빛 교체
    • 0.73: 층 나누기(L 'g' = 바닥, 적·캐릭터 아래 / 그 밖 = 위), 설정 '이펙트 강도'(약하게·보통·강하게, 자기 반복 공격 r: 투명도 0.45·0.7·1 / 그 밖 0.7·0.9·1), 캐릭터 위치 표시
    ============================================================ */
 const PFX72 = (() => {
@@ -19,16 +20,18 @@ const PFX72 = (() => {
     thrust: { m: 'thrust', o: { palette: RAGE, sparks: SPARK }, T: 0.6, pv: [0, -20], r: 1 },
     claw: { m: 'clawSwipe', o: { palette: RAGE, sparks: SPARK }, T: 0.7, pv: 'c', r: 1 },
     flame: { m: 'spiritFlame', o: { palette: ['#1a0508', '#4a0c12', '#8a1420', '#c4202a', '#ee4a30', '#ff6a3a', '#ff8a4a', '#ffd09a', '#fff0d0'] }, fps: 20, pv: [0, 0], r: 1 },
-    quake: { m: 'groundSlam', o: { palette: RAGE, stone: BROWN }, T: 1.1, fps: 24, pv: [0, 0], L: 'g' },
+    dust: { m: 'groundSlam', o: { palette: RAGE, stone: BROWN }, T: 1.1, fps: 24, pv: [0, 0], L: 'g' },   // 0.75: 무거운 베기 B 칼끝 흙먼지 (0.74 결정 유지, 대지 분쇄와 모양 구분)
+    quake: { m: 'warQuake', o: {}, fps: 24, pv: [0, 0], L: 'g' },   // 0.75: 위에서 본 정원 갈라짐 (groundSlam은 옆에서 본 모습이라 눕혀진 원으로 보임)
     spike: { m: 'earthSpike', o: { palette: RAGE, glow: ['#4a0c12', '#c4202a', '#ff8a4a', '#ffd09a', '#fff0d0'] }, T: 1.0, fps: 24, pv: [0, 0], L: 'g' },
     pillar: { m: 'flamePillar', o: { stone: BROWN }, T: 1.1, fps: 24, pv: [0, 0] },
     boom: { m: 'smallExplosion', o: { stone: BROWN }, T: 0.9, fps: 24, pv: [0, 0] },
-    bolt: { m: 'warBolt', o: {}, pv: [0, 0], r: 1 },
+    bolt: { m: 'warBolt', o: {}, pv: [0, 0], r: 1 },   // 0.75부터 투기살은 wave 사용 (옛 광선, 남겨 둠)
+    wave: { m: 'warWave', o: {}, pv: [0, 0] },          // 0.75 투기살: 초승달 검기 (날아가는 위치는 인스턴스 vx·vy)
     beat: { m: 'warBeat', o: { squash: 1 }, pv: [0, 0], L: 'g', r: 1 },
     dome: { m: 'warDome', o: {}, fps: 20, pv: [0, 0], L: 'g' },
     domeOn: { m: 'warDome', o: { palette: RAGE_DARK }, fps: 20, pv: [0, 0], L: 'g' },
     roar: { m: 'warRoar', o: { squash: 1 }, pv: [0, 0], L: 'g' },
-    drain: { m: 'warSoul', o: {}, fps: 20, pv: [0, 0], r: 1 },   // 0.74: 디멘터처럼 혼을 빨아들임 (war-drain 대체)
+    drain: { m: 'warSoul', o: {}, fps: 20, pv: [0, 0] },   // 0.75: 반복 공격 옅게(r) 제외 — 덜 투명하게(사용자 결정)   // 0.74: 디멘터처럼 혼을 빨아들임 (war-drain 대체)
     gash: { m: 'warGash', o: {}, pv: [0, 0], r: 1 },   // 0.74 칼자국: 굵은 사선 1줄 (발톱 3줄은 드루이드 늑대 표현이라 대체)
     blades: { m: 'warBlades', o: {}, pv: [0, 0], L: 'g' },
   };
@@ -75,19 +78,20 @@ const PFX72 = (() => {
     if (list.length >= 80) list.shift();
     let rot = o.rot || 0, flip = !!o.flip;
     if (o.dir !== undefined) { rot = o.dir; if (Math.cos(o.dir) < 0) { flip = true; rot = o.dir - Math.PI; } }
-    const s = o.s || 1, inst = { k, x, y, rot, flip, sx: o.sx || s, sy: o.sy || s, t: -(o.delay || 0), e: o.e || null, fol: !!o.fol, a: o.a ?? 1, L: SPEC[k].L || 't' };
+    const s = o.s || 1, inst = { k, x, y, rot, flip, sx: o.sx || s, sy: o.sy || s, t: -(o.delay || 0), e: o.e || null, fol: !!o.fol, a: o.a ?? 1, L: SPEC[k].L || 't', vx: o.vx || 0, vy: o.vy || 0, life: o.life };
     list.push(inst); return inst;
   }
   function tick(dt) {
     bake(4);
     if (G !== gRef) { gRef = G; list = []; return; }
-    for (const p of list) { p.t += dt; if (p.e && !p.e.dead) { p.x = p.e.x; p.y = p.e.y; } if (p.fol && G.p) { p.x = G.p.x; p.y = G.p.y; } }
+    for (const p of list) { p.t += dt; if (p.e && !p.e.dead) { p.x = p.e.x; p.y = p.e.y; } if (p.fol && G.p) { p.x = G.p.x; p.y = G.p.y; } if (p.vx || p.vy) { if (p.t > 0) { p.x += p.vx * dt; p.y += p.vy * dt; } } }
     list = list.filter(p => { const st = S[p.k]; return st && (st.loop ? p.t < (p.life ?? 1e9) : p.t < st.dur); });
   }
   function frame(c, k, x, y, t, o) {
     const st = S[k]; if (!st || st.st !== 'ok' || t < 0) return;
     let i = Math.floor(t * st.fps); if (st.loop) i %= st.n; else if (i >= st.n) return;
     let a = (o.a ?? 1) * strength(k); if (st.trim) { const u = t / st.dur; if (u > 0.7) a *= Math.max(0, (1 - u) / 0.3); }
+    if (st.loop && o.life !== undefined && o.life - t < 0.08) a *= Math.max(0, (o.life - t) / 0.08);   // 0.75 날아가는 루프(투기살) 끝 흐림
     if (a <= 0.01) return;
     const sx = o.sx, sy = o.sy;
     c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = Math.min(1, a);

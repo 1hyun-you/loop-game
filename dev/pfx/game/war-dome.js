@@ -1,39 +1,35 @@
-// 회귀의 들판 — 칼무덤: 꽂힌 칼 위로 덮인 붉은 반구 돔 (루프, Claude, 회차 105 · 0.74 반구 모양)
-// 바닥 테는 옅게, 돔 윤곽(반구 위쪽 선)은 또렷하지만 반투명, 표면에 흐르는 빛
+// 회귀의 들판 — 칼무덤(0.75): 위에서 본 보호막식 돔 (루프, Claude, 회차 105 · 0.75 탑다운 보호막)
+// 정원 막: 가장자리가 진하고 안쪽으로 갈수록 옅음, 왼쪽 위 반사광 초승달·오른쪽 아래 작은 반사광, 표면을 도는 빛, 가운데 꽂힌 칼과 그림자
 import { fit, TAU, WHITE, hex } from "../../core/index.js";
 export const meta = {
-  name: "Sword grave dome", desc: "A sword stuck in the ground under a wavering half-sphere of red fighting spirit: faint floor ring, a clear translucent dome outline with light running over it.",
-  tags: ["game", "aura", "loop"], size: [140, 130], origin: [70, 86], duration: 1, loop: true, fps: 30, bg: "ground",
-  options: { palette: ["#1a0508", "#4a0c12", "#8a1420", "#c4202a", "#ee4a30", "#ff8a4a", "#ffd09a"], radius: 52, squash: 0.62, height: 0.8, seed: 5 },
+  name: "Sword grave dome", desc: "Top-down shield dome of red fighting spirit over a planted sword: a round membrane, dark-red rim fading to a faint centre, a highlight crescent at top-left and a small glint at bottom-right, light running around the rim.",
+  tags: ["game", "aura", "loop"], size: [124, 124], origin: [62, 62], duration: 1, loop: true, fps: 20, bg: "ground",
+  options: { palette: ["#1a0508", "#4a0c12", "#8a1420", "#c4202a", "#ee4a30", "#ff8a4a", "#ffd09a"], radius: 52, seed: 5 },
 };
 const STEEL = ["#2b2b33", "#5c5c6b", "#a4a4b2", "#e0e0ea"].map(hex);
 export function draw(p, t, o) {
-  const C = fit(o.palette, 7), RR = o.radius, sq = o.squash, ph = t * TAU;
-  const r = RR * (1 + 0.015 * Math.sin(ph * 2)), ry = r * sq, H = r * o.height;
-  // 바닥 테: 옅게 (반투명), 앞쪽 절반만 조금 더 진하게
-  for (let i = 0; i < 160; i++) { const a = (i / 160) * TAU, x = Math.cos(a) * r, y = Math.sin(a) * ry; p.blend(x, y, C[3], y > 0 ? 0.45 : 0.22); }
-  // 돔 안쪽: 아주 옅은 붉은 막 (반투명 면) + 빛
-  p.shade(-r, -H - 1, r, ry, (x, y, out) => {
-    const inBase = (x * x) / (r * r) + (y * y) / (ry * ry) <= 1, top = -H * Math.sqrt(Math.max(0, 1 - (x * x) / (r * r)));
-    if (!(inBase || (y < 0 && y >= top))) return;
-    out.c = C[2]; out.a = 0;   // 자리만 잡고 실제 칠은 아래 blend로
-  });
-  for (let x = -r + 1; x < r; x += 1) {
-    const top = -H * Math.sqrt(1 - (x * x) / (r * r)), bot = ry * Math.sqrt(1 - (x * x) / (r * r));
-    for (let y = Math.ceil(top) + 2; y < bot; y += 1) p.blend(x, y, C[2], 0.1 + 0.06 * (1 - (y - top) / (bot - top)));
+  const C = fit(o.palette, 7), ph = t * TAU, r = o.radius * (1 + 0.015 * Math.sin(ph * 2));
+  // 막: 가장자리 진하고 안쪽 옅음 (가장자리로 갈수록 빠르게 진해짐)
+  for (let y = -Math.ceil(r); y <= r; y++) for (let x = -Math.ceil(r); x <= r; x++) {
+    const d = Math.hypot(x, y) / r; if (d > 1) continue;
+    const e = d * d * d * d, c = d > 0.93 ? C[2] : C[3];
+    p.blend(x, y, c, 0.06 + 0.42 * e);
+    // 반사광: 왼쪽 위 초승달
+    const hx = x + r * 0.28, hy = y + r * 0.28, hd = Math.hypot(hx, hy) / r;
+    if (d < 0.9 && d > 0.62 && hd > 0.78 && x < 0 && y < 0) p.blend(x, y, C[6], 0.45 * (1 - Math.abs(d - 0.76) / 0.14));
   }
-  // 돔 윤곽: 반구 위쪽 선 2칸, 반투명하지만 또렷, 위쪽이 밝고 양 끝으로 갈수록 짙음, 흐르는 하이라이트
-  for (let i = 0; i <= 200; i++) {
-    const a = Math.PI + (i / 200) * Math.PI, x = Math.cos(a) * r, y = Math.sin(a) * H, u = i / 200;
-    const run = Math.cos((u - ((t * 0.9) % 1)) * TAU * 1.5) > 0.82;
-    const c = run ? C[6] : Math.abs(u - 0.5) < 0.3 ? C[4] : C[3];
-    p.blend(x, y, c, run ? 0.95 : 0.78); p.blend(x, y + 1, C[2], 0.6);
+  // 테두리 2칸 (또렷), 테를 도는 밝은 빛
+  for (let i = 0; i < 320; i++) {
+    const a = (i / 320) * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r, run = Math.cos(a - ph) > 0.93;
+    p.blend(x, y, run ? C[6] : C[4], run ? 0.95 : 0.8); p.blend(x * 0.97, y * 0.97, C[2], 0.65);
   }
-  p.glow(0, -H * 0.55, r * 0.7, C[3], 0.1);
-  // 꽂힌 칼
-  p.rect(-1, -34, 3, 34, STEEL[2]); p.rect(-1, -34, 1, 34, STEEL[3]); p.rect(1, -34, 1, 34, STEEL[1]);
-  p.rect(-7, -36, 15, 3, C[3]); p.rect(-7, -36, 15, 1, C[5]);
-  p.rect(-1, -44, 3, 8, STEEL[0]); p.rect(-2, -46, 5, 2, C[4]);
-  p.rect(-3, -1, 7, 2, C[1]);
-  p.glow(0, -36, 8, C[5], 0.25 + 0.1 * Math.sin(ph * 4));
+  // 오른쪽 아래 작은 반사광
+  const gx = r * 0.5, gy = r * 0.52; p.blend(gx, gy, WHITE, 0.7); p.blend(gx - 1, gy, C[6], 0.6); p.blend(gx, gy - 1, C[6], 0.6); p.blend(gx - 2, gy + 1, C[5], 0.4);
+  // 꽂힌 칼 (위에서 약간 비스듬히 본 모습) + 오른쪽 아래로 드리운 그림자
+  for (let i = 0; i < 16; i++) p.blend(2 + i * 0.7, 3 + i * 0.55, C[0], 0.45 * (1 - i / 20));
+  p.disc(0, 2, 3, C[0], 0.4);
+  p.rect(-1, -16, 3, 18, STEEL[2]); p.rect(-1, -16, 1, 18, STEEL[3]); p.rect(1, -16, 1, 18, STEEL[1]);
+  p.rect(-6, -18, 13, 3, C[3]); p.rect(-6, -18, 13, 1, C[5]);
+  p.rect(-1, -25, 3, 7, STEEL[0]); p.rect(-2, -27, 5, 2, C[4]);
+  p.glow(0, -18, 7, C[5], 0.25 + 0.1 * Math.sin(ph * 4));
 }

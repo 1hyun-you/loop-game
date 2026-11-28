@@ -85,7 +85,7 @@ function bCut60(w, a0, arc, range, dmg, kb) {
   // 0.74: 이펙트는 칼날이 아니라 칼이 지나간 궤적·충격만 (대검 그림이 실제 칼) — 대검 베기 = sword-slash 궤적(가로 반경 약 52칸)
   //       무거운 베기 = 같은 궤적을 더 크게 + 칼끝 자리 바닥 긁힘·흙먼지(ground-slam 작게), 무기 각성은 1.08배
   PFX72.play(k, p.x, p.y, { dir: a0, s: range / 52 * (w.aw ? 1.08 : 1) * (w.br === 'B' ? 1.1 : 1) });
-  if (w.br === 'B') PFX72.play('quake', p.x + Math.cos(a0) * range * 0.7, p.y + Math.sin(a0) * range * 0.7, { s: range / 260, a: 0.85 });
+  if (w.br === 'B') PFX72.play('dust', p.x + Math.cos(a0) * range * 0.7, p.y + Math.sin(a0) * range * 0.7, { s: range / 260, a: 0.85 });
   if (w.aw) { fx({ kind: 'arc', a: a0, arc: arc * 0.92, r: range * 1.08, dur: 0.2, color: H.c3 }); hideLast72('arc', k); }   // 무기 각성 공통 모습: 칼날 확대·붉은 날 무늬
 }
 function thrust60(w, range, dmg) {                                              // 찌르기: 우선 조준(정예·수문장 > 단단한 적 > 가까운 적), 직선 꿰뚫기
@@ -150,9 +150,13 @@ function ultBurst60(p) {                                                        
 }
 
 /* ---------- 연성 7종 (짝 무기 + 대검) ---------- */
+// 0.75 화면 안 대상만: 화면 + 바깥 여유 10%(화면 폭·높이 기준) 안의 적만 노림 (사거리 수치는 그대로, 사용자 결정 회차 105)
+const vis60 = e => Math.abs(e.x - G.p.x) <= VIEW.cameraW * 0.6 && Math.abs(e.y - G.p.y) <= VIEW.cameraH * 0.6;
+function nearV60(x, y, r) { let best = null, bd = r * r; for (const e of G.enemies) { if (e.dead || !vis60(e)) continue; const d = dist2(x, y, e.x, e.y); if (d < bd) { bd = d; best = e; } } return best; }
+const nearNV60 = (x, y, r, n) => { const L = []; gridQuery(x, y, r, e => { if (vis60(e)) L.push([dist2(x, y, e.x, e.y), e]); }); L.sort((a, b) => a[0] - b[0]); return L.slice(0, n).map(a => a[1]); };
 // 칼자국: 먼 적 몸에 굵게 찢긴 붉은 칼자국, 투지에 따라 굵기·피해 100~150%, 격노 중 2마리
 function fCut60(w, S) {
-  const p = G.p, R = 220 * S.area, ts = []; gridQuery(p.x, p.y, R, e => ts.push([dist2(p.x, p.y, e.x, e.y), e])); if (!ts.length) return false;
+  const p = G.p, R = 220 * S.area, ts = []; gridQuery(p.x, p.y, R, e => { if (vis60(e)) ts.push([dist2(p.x, p.y, e.x, e.y), e]); }); if (!ts.length) return false;
   const near = 86 * 86, far = ts.filter(t => t[0] > near).sort((a, b) => a[0] - b[0]), pool = (far.length ? far : ts.sort((a, b) => a[0] - b[0])).map(t => t[1]);
   const fr = furyFrac60(), k = 1 + 0.5 * fr, n = furyOn60() ? 2 : 1;
   for (const e of pool.slice(0, n)) {
@@ -162,22 +166,26 @@ function fCut60(w, S) {
   }
   return 0.9 * fc60(w, S);
 }
-// 투기살: 붉은 투기 한 줄기가 멀리 꿰뚫고 날아감, 멈칫, 격노 진입 순간 거대 투기살
+// 투기살 (0.75): 초승달 검기 3개를 부채꼴(±12°)로 발사, 각 40%(합 120%), 꿰뚫고 날아감, 멈칫 · 격노 진입 순간 거대 투기살(같은 모양 크게) — 각도·배분은 Claude 판단 가안 (회차 106)
+const BOLT60 = { n: 3, fan: 12 * Math.PI / 180, k: 0.4, sp: 750 };
 function boltFire60(w, S, wd, k) {
-  const p = G.p, L = 300 * S.area, tg = nearestEnemy(p.x, p.y, L); if (!tg) return false;
-  const a = Math.atan2(tg.y - p.y, tg.x - p.x), ux = Math.cos(a), uy = Math.sin(a), x0 = p.x, y0 = p.y, sp = 900, d = 16 * fk60(w, S) * k;
-  gridQuery(x0, y0, L, e => { const dx = e.x - x0, dy = e.y - y0, t = dx * ux + dy * uy; if (t < 0 || t > L || Math.abs(dx * -uy + dy * ux) > wd / 2 + e.r) return;
-    G.later.push({ t: t / sp, f: () => { if (e.dead || G.result) return; damageEnemy(e, d, { src: 'arrow' }); if (!e.dead) stun60(e, 0.2); } }); });
-  B60().bolts.push({ x: x0, y: y0, a, L, w: wd, t: 0, dur: L / sp + 0.15, sp });
-  PFX72.play('bolt', x0, y0, { dir: a, sx: L / 240, sy: wd / 14 });
+  const p = G.p, L = 300 * S.area, tg = nearV60(p.x, p.y, L); if (!tg) return false;
+  const a0 = Math.atan2(tg.y - p.y, tg.x - p.x), x0 = p.x, y0 = p.y, sp = BOLT60.sp, d = 16 * fk60(w, S) * k * BOLT60.k;
+  for (let i = 0; i < BOLT60.n; i++) {
+    const a = a0 + (i - (BOLT60.n - 1) / 2) * BOLT60.fan, ux = Math.cos(a), uy = Math.sin(a);
+    gridQuery(x0, y0, L, e => { const dx = e.x - x0, dy = e.y - y0, t = dx * ux + dy * uy; if (t < 0 || t > L || Math.abs(dx * -uy + dy * ux) > wd / 2 + e.r) return;
+      G.later.push({ t: t / sp, f: () => { if (e.dead || G.result) return; damageEnemy(e, d, { src: 'arrow' }); if (!e.dead) stun60(e, 0.2); } }); });
+    B60().bolts.push({ x: x0, y: y0, a, L, w: wd, t: 0, dur: L / sp + 0.15, sp });
+    PFX72.play('wave', x0 + ux * 10, y0 + uy * 10, { dir: a, s: wd / 22, vx: ux * sp, vy: uy * sp, life: L / sp });
+  }
   return 1.0 * fc60(w, S);
 }
-function giantBolt60(w) { const S = wStats(w); boltFire60(w, S, 70, 3); shake(4, 0.25); }
+function giantBolt60(w) { const S = wStats(w); boltFire60(w, S, 70, 2.5); shake(4, 0.25); }   // 검기마다 2.5 × 40% = 100%, 3개 합 300% (옛 거대 투기살 300% 유지)
 // 칼무덤: 투지가 담긴 칼이 꽂혀 붉은 돔이 흔들림, 2.5초마다 확 커짐, 격노 중 더 커지고 짙어짐 (최대 3자루·10초)
 function fGrave60(w, S) {
   const p = G.p, B = B60(), mine = B.graves.filter(g => g.w === w);
   if (mine.length >= 3) return 0.5;
-  const tg = nearestEnemy(p.x, p.y, 300); if (!tg) return false;
+  const tg = nearV60(p.x, p.y, 300); if (!tg) return false;
   const a = Math.atan2(tg.y - p.y, tg.x - p.x), d = Math.min(60, Math.sqrt(dist2(p.x, p.y, tg.x, tg.y)));
   B.graves.push({ w, x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, t: 0, life: 10, tk: 0.5, bu: 2.5, pop: 0 });
   fx({ kind: 'pop', x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 10, color: HERO60.berserker.c1, dur: 0.25 }); hideLast72('pop', 'dome');
@@ -201,7 +209,7 @@ function graveTick60(dt) {
 }
 // 분화: 광전사 주변 적 발밑 땅이 갈라지고 틈에서 불덩이가 솟구쳐 터짐, 3곳 차례로 (바닥에 남지 않음)
 function fErupt60(w, S) {
-  const p = G.p, ts = nearN60(p.x, p.y, 120 * S.area, 3); if (!ts.length) return false;
+  const p = G.p, ts = nearNV60(p.x, p.y, 120 * S.area, 3); if (!ts.length) return false;
   const d = 18 * fk60(w, S), R = 40 * S.area;
   ts.forEach((e, i) => { const x = e.x, y = e.y;
     G.later.push({ t: i * 0.15, f: () => { if (!PFX72.on('pillar')) B60().cracks.push({ x, y, a: rand(7), L: R * 0.8, t: 0, dur: 0.5 }); else PFX72.play('pillar', x, y, { s: R / 45 }); } });
@@ -211,7 +219,7 @@ function fErupt60(w, S) {
 }
 // 피의 갈증: 주변 적 최대 3마리를 동시에 흡수, 가까운 적은 굵은 줄·피해 증가, 투지 충전 2배
 function fDrain60(w, S) {
-  const p = G.p, ts = nearN60(p.x, p.y, 140 * S.area, 3), prev = w.lk || []; w.lk = ts; w.lkT = G.time;
+  const p = G.p, ts = nearNV60(p.x, p.y, 140 * S.area, 3), prev = w.lk || []; w.lk = ts; w.lkT = G.time;
   if (!ts.length) return false;
   const d = 8 * fk60(w, S), in2 = (60 * S.area) ** 2;
   for (const e of ts) damageEnemy(e, d * (dist2(p.x, p.y, e.x, e.y) < in2 ? 1.5 : 1), { src: 'lamp' });
@@ -225,14 +233,14 @@ function beat60(R, d, stun, kb, big) {
   PFX72.play('beat', p.x, p.y, { s: R / 110, fol: 1 });   // 0.73: 고동 = 심장 빛 + 얇은 맥박 2줄 (큰 고동은 범위만 큼)
 }
 function fBeat60(w, S) {
-  const R = 140 * S.area; if (!nearestEnemy(G.p.x, G.p.y, R)) return false;
+  const R = 140 * S.area; if (!nearV60(G.p.x, G.p.y, R)) return false;
   beat60(R, S.dmg, 0.2, 0); G.later.push({ t: 0.28, f: () => { if (!G.result) beat60(R, S.dmg * 0.6, 0.2, 0); } });
   return 3 * fc60(w, S);
 }
 function bigBeat60(w) { const S = wStats(w); beat60(220 * S.area, S.dmg * 2.5, 0, 300, 1); shake(4, 0.3); }
 // 투기 가시: 주변 적 발밑에서 붉은 투기 가시가 솟아 하단을 휘감아 붙잡음(1.3초), 붙잡힌 적이 대검에 베이면 터져 주변에 흩어짐
 function fSpike60(w, S) {
-  const p = G.p; let tg = nearestEnemy(p.x, p.y, 130); if (!tg) tg = nearestEnemy(p.x, p.y, 200 * S.area); if (!tg) return false;
+  const p = G.p; let tg = nearV60(p.x, p.y, 130); if (!tg) tg = nearV60(p.x, p.y, 200 * S.area); if (!tg) return false;
   const R = 35 * S.area, x = tg.x, y = tg.y, F = F60();
   gridQuery(x, y, R, e => { damageEnemy(e, 15 * fk60(w, S), { src: 'thorn' }); if (!e.dead) { root60(e, 1.3); if (noBoss60(e)) e.b60g = G.time + 1.3; } });
   if (F.vines.length < 40) F.vines.push({ x, y, R, e: tg, t: 0, dur: 1.45, col: HERO60.berserker.c1, s: rand(7) });
@@ -249,7 +257,7 @@ function spikeBurst60(e) {
 }
 FUSE60.berserker = {
   dagger: { nm: '칼자국', ds: '먼 적 몸에 굵은 붉은 칼자국, 투지가 높을수록 굵고 강함 · 격노 중 2마리', fire: fCut60 },
-  arrow: { nm: '투기살', ds: '붉은 투기가 멀리 꿰뚫고 날아가 멈칫 · 격노에 들어가는 순간 거대 투기살', fire: (w, S) => boltFire60(w, S, 24, 1) },
+  arrow: { nm: '투기살', ds: '초승달 검기 3개가 부채꼴로 꿰뚫고 날아가 멈칫 · 격노에 들어가는 순간 거대 검기', fire: (w, S) => boltFire60(w, S, 24, 1) },
   turret: { nm: '칼무덤', ds: '투지가 담긴 칼이 꽂혀 붉은 돔이 흔들리고 주기적으로 확 커짐 · 격노 중 더 크고 짙게', fire: fGrave60 },
   fireball: { nm: '분화', ds: '주변 적 발밑 땅이 갈라지며 불덩이가 솟구쳐 터짐 (3곳 차례로)', fire: fErupt60 },
   lamp: { nm: '피의 갈증', ds: '주변 적 최대 3마리를 동시에 흡수, 가까운 적일수록 강함 · 투지 충전 2배', fire: fDrain60 },
@@ -342,7 +350,7 @@ function drawUnderB60(c) {                                                      
   }
 }
 PFX72.under = drawUnderB60;
-const B72KEYS = ['slash', 'spin', 'thrust', 'flame', 'quake', 'spike', 'pillar', 'boom', 'bolt', 'beat', 'dome', 'domeOn', 'roar', 'drain', 'gash'];
+const B72KEYS = ['slash', 'spin', 'thrust', 'flame', 'quake', 'dust', 'spike', 'pillar', 'boom', 'wave', 'beat', 'dome', 'domeOn', 'roar', 'drain', 'gash'];
 function drawB60(c) {
   const B = G.b60; if (!B) return;
   const p = G.p, H = HERO60.berserker, tau = Math.PI * 2;
@@ -365,7 +373,7 @@ function drawB60(c) {
   if (!PFX72.on('gash')) for (const o of B.cuts) { const k = o.t / o.dur, x = o.e && !o.e.dead ? o.e.x : o.x, y = o.e && !o.e.dead ? o.e.y : o.y, L = o.r * Math.min(1, o.t / 0.05);   // 칼자국: 굵게 찢긴 상처
     c.globalAlpha = 1 - k; c.strokeStyle = H.c2; c.lineWidth = o.w + 3; c.beginPath(); c.moveTo(x - Math.cos(o.a) * L, y - Math.sin(o.a) * L); c.lineTo(x + Math.cos(o.a) * L, y + Math.sin(o.a) * L); c.stroke();
     c.strokeStyle = H.c1; c.lineWidth = o.w; c.stroke(); }
-  if (!PFX72.on('bolt')) for (const o of B.bolts) { const head = Math.min(o.L, o.t * o.sp), tail = Math.max(0, head - 90), k = Math.max(0, (o.t - o.L / o.sp) / 0.15);   // 투기살: 붉은 줄기가 날아감
+  if (!PFX72.on('wave')) for (const o of B.bolts) { const head = Math.min(o.L, o.t * o.sp), tail = Math.max(0, head - 90), k = Math.max(0, (o.t - o.L / o.sp) / 0.15);   // 투기살: 붉은 줄기가 날아감
     c.globalAlpha = 0.85 * (1 - k); c.strokeStyle = H.c1; c.lineWidth = o.w * 0.6; c.beginPath(); c.moveTo(o.x + Math.cos(o.a) * tail, o.y + Math.sin(o.a) * tail); c.lineTo(o.x + Math.cos(o.a) * head, o.y + Math.sin(o.a) * head); c.stroke();
     c.strokeStyle = H.c3; c.lineWidth = Math.max(2, o.w * 0.18); c.stroke(); }
   for (const g of B.graves) {                                                   // 칼무덤: 꽂힌 칼 + 흔들리는 붉은 돔
