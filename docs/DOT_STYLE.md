@@ -97,6 +97,7 @@
 - PNG, 투명 배경, 칸 1개 = 픽셀 1개 (확대하지 않은 원본으로 저장)
 - 이름: <대상>_<동작>_<방향>_<번호>.png (예: berserker_walk_down_1.png), 확인용 확대본은 _preview 붙임
 - GPT 원본: assets/dot-src/<대상>/ (가로 약 512, 0.5MB 이하) / 완성 도트: assets/dot/<대상>/
+- ★0.76 게임 적용(회차 106, 인물 8명·흰 형체): `python3 dev/dot/pack_heroes.py` → assets/dot/heroes/<인물>.png·.json(한 줄 = 한 동작) → 결합 시 dev/pack-dot-heroes.cjs → src/dot76.js가 그림 / 1칸 = 1 CSS 픽셀, 발바닥 = 그림 높이 − 4번 줄 / 설정 '캐릭터 그림'(새 도트·옛 그림) / GPT 그림이 바뀌면 pack_heroes.py만 다시 실행
 
 ## 8. 인물 외형 기준 (회차 101, Claude 작성 · 사용자 승인 전 가안)
 
