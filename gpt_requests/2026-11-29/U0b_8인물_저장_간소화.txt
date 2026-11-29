@@ -1,0 +1,10 @@
+방금 뽑은 인물 8명 그림이 마음에 들어. 이 그림체를 앞으로 모든 그림의 기준으로 쓸 거라 GitHub에 저장해 줘. 새로 그리지 말고 지금 그림 그대로 저장만.
+
+• 저장소: GitHub 1hyun-you/loop-game, main 브랜치
+• 폴더: assets/dot-v2/_style/ (이 폴더만 사용, 다른 파일·코드는 건드리지 않음)
+• 파일
+  - 8명 그림 원본 그대로. 한 장에 여러 명이면 all_ref.png 1장 + 인물별로 잘라 berserker_ref.png, rogue_ref.png, archer_ref.png, engineer_ref.png, pyromancer_ref.png, necromancer_ref.png, priest_ref.png, druid_ref.png
+  - STYLE.md: 다른 대화의 GPT가 이 그림체를 똑같이 그릴 수 있게 짧게 정리 (그림체 한 줄 요약, 칸 수·비율, 외곽선, 명암·빛 방향, 얼굴 그리는 법, 인물별 주요 색 hex, 우리가 정한 것)
+• 커밋 1개, 메시지 앞에 [skip deploy]
+• 끝나면 커밋 번호와 GitHub에 실제로 올라간 파일 목록을 보여 줘
+• GitHub에 쓸 수 없으면 바로 '쓰기 불가'라고 알려 줘
