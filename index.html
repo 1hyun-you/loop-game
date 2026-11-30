@@ -14013,7 +14013,7 @@ drawWeapons = function (c, inView) {
     c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(t.x, t.y - 2); c.lineTo(t.x + Math.cos(t.a) * 12, t.y - 2 + Math.sin(t.a) * 12); c.stroke();
   }
   c.globalAlpha = 1;
-  for (const w of p.weapons) if (w.id === 'lamp' && !w.fu && w.lk && w.lk.length && G.time - w.lkT < 0.35 && !(w.base && p.job === 'necromancer' && PFX72.on('nbeam'))) {   // 0.80 사령술사 줄기는 이펙트로   // 연성된 등불은 인물 쪽에서 그림   // 영혼 줄기: 적 → 등불로 흐르는 물결선
+  for (const w of p.weapons) if (w.id === 'lamp' && !w.fu && w.lk && w.lk.length && G.time - w.lkT < 0.35 && !(w.base && p.job === 'necromancer' && PFX72.on('nbeam') && PFX72.on('nbeamB'))) {   // 0.80 사령술사 줄기는 이펙트로   // 연성된 등불은 인물 쪽에서 그림   // 영혼 줄기: 적 → 등불로 흐르는 물결선
     const col = wCol60(w), hx = p.x + 10, hy = p.y - 12;
     c.fillStyle = col; c.globalAlpha = 0.9; c.beginPath(); c.arc(hx, hy, 4 + Math.sin(G.time * 9), 0, 7); c.fill();
     c.strokeStyle = col; c.lineWidth = 2.2; c.lineCap = 'round';
@@ -15389,7 +15389,7 @@ const ACOL = () => HERO60.archer;
 /* ★0.80 이펙트(회차 111): pixelfx(pfx72.js a* 키, 원본 dev/pfx/game/arc-*.js, 구성 dev/pfx/plan/archer.md) — 효과 1칸 ≈ 월드 1.25(AS), 구워지기 전 옛 도형, 연성 대상 화면 안 적만 */
 const A111KEYS = ['ashot0', 'ashot1', 'ashot2', 'ashot3', 'ashotS', 'ahit', 'ahitB', 'aflinch', 'afocus1', 'afocus2', 'afocus3', 'afan', 'avolley', 'agiant', 'aup', 'adrop', 'ahunt', 'agaze', 'astorm', 'amoon', 'aknife', 'astuck', 'aperch', 'aclaw', 'afire', 'arope', 'areel', 'abite', 'awhine', 'ahowl', 'alash', 'awrap'];
 const AS111 = 1.25, AP111 = (k, x, y, o) => PFX72.play(k, x, y, Object.assign({ s: AS111 }, o || {}));
-function focusLv111() { const b = stillBonus63(); if (!(b > 0)) return 0; const mx = G.p.job2 === 'A' ? A63C.eye.max : A63C.still.spd, r = b / mx; return r < 0.5 ? 1 : r < 0.999 ? 2 : 3; }
+function focusLv111() { const b = stillBonus63(); if (!(b > 0)) return 0; const mx = G.p.job2 === 'A' ? A63C.eye.max : A63C.still.spd, r = b / mx; return r < 1 / 3 ? 1 : r < 0.999 ? 2 : 3; }   // 1 = 처음, 2 = 1/3 넘음, 3 = 최대 (plan 1/3·2/3·최대 중 2/3 구간은 2단계에 합침, 가안)
 const ak63 = (w, S) => fk60r(w, S);                              // 짝 무기 강화·보조 효과 배율
 const ac63 = (w, S) => S.cd / WEAPONS[w.id].base.cd;
 const own63 = w => !!(w && (w.base || w.fu));                                       // 인물 규칙 대상 (전용·연성)
@@ -15574,7 +15574,7 @@ function perchTick63(dt) {
       continue;
     }
     o.atk -= dt * ultCdMul(); if (o.atk > 0) continue;
-    const w = o.w, S = wStats(w), e = nearestEnemy(o.x, o.y, C.R * S.area);
+    const w = o.w, S = wStats(w), e = nearV60(o.x, o.y, C.R * S.area);   // 0.80 화면 안 적만 (교차 검토 반영)
     if (!e) { o.atk = 0.25; continue; }
     o.atk = C.atk * ac63(w, S);
     o.hk = { e, t: 0, ex: e.x, ey: e.y, d: C.dmg * ak63(w, S), cr: roll60(w) };       // 매 1번 공격 = 공격 1번 판정
@@ -15903,7 +15903,7 @@ function allyTick64(dt) {
     const an = a.anchor(); a.cd -= dt * ultCdMul();
     if (!a.tg || a.tg.dead || dist2(a.tg.x, a.tg.y, an.x, an.y) > (a.guard + 40) ** 2) {
       a.tg = null; let bd = a.guard * a.guard;
-      gridQuery(an.x, an.y, a.guard, e => { if (e.dead || e.sleep) return; const d = dist2(e.x, e.y, a.x, a.y); if (d < bd) { bd = d; a.tg = e; } });
+      gridQuery(an.x, an.y, a.guard, e => { if (e.dead || e.sleep || (a.kind === 'tomb' && !vis60(e))) return;   /* 0.80 묘비 망령(연성)은 화면 안 적만 */ const d = dist2(e.x, e.y, a.x, a.y); if (d < bd) { bd = d; a.tg = e; } });
     }
     let tx, ty;
     if (a.tg) { tx = a.tg.x; ty = a.tg.y; }
@@ -16104,7 +16104,7 @@ function fWisp64(w, S) {
 function wispTick64(dt) {
   const A = Ng(), C = N64C.wisp;
   for (const o of A.wisps) {
-    o.t += dt; if (!o.tg || o.tg.dead) o.tg = nearestEnemy(o.x, o.y, 300);
+    o.t += dt; if (!o.tg || o.tg.dead) o.tg = nearV60(o.x, o.y, 300);   // 0.80 다시 잡을 때도 화면 안 적만 (교차 검토 반영)
     if (!o.tg) { if (o.t > C.life) o.dead = true; continue; }                     // 대상이 있으면 닿을 때까지 따라감 (반드시 닿음)
     const dx = o.tg.x - o.x, dy = o.tg.y - o.y, d = Math.hypot(dx, dy) || 1, wob = Math.sin(o.t * 9 + o.ph) * 40;
     o.x += (dx / d * C.sp - dy / d * wob) * dt; o.y += (dy / d * C.sp + dx / d * wob) * dt;
@@ -16234,7 +16234,7 @@ function drawN64(c) {
     c.globalAlpha = 0.12 + st * 0.06; c.fillStyle = H.c3; c.beginPath(); c.arc(hx, hy + sw, 6 + st * 2.5, 0, tau); c.fill();
     c.globalAlpha = 1; c.strokeStyle = '#3a3048'; c.lineWidth = 1.5; c.strokeRect(hx - 3.5, hy - 4 + sw, 7, 8); c.beginPath(); c.moveTo(hx, hy - 4 + sw); c.lineTo(hx, hy - 8 + sw); c.stroke();
     c.fillStyle = b.aw ? '#e8fbff' : H.c3; c.globalAlpha = 0.5 + st * 0.12; c.fillRect(hx - 2, hy - 2.5 + sw, 4, 5);
-    if (b.lk && b.lk.length && G.time - b.lkT < 0.35 && PFX72.on('nbeam')) for (const e of b.lk) { if (e.dead) continue; const L = Math.hypot(e.x - hx, e.y - hy - sw) || 1; PFX72.at(c, A.bind > 0 ? 'nbeamB' : 'nbeam', hx, hy + sw, now + (e.id || 0) * 0.11, { rot: Math.atan2(e.y - hy - sw, e.x - hx), sx: L / 136, sy: NS111 }); }   // 0.80 영혼 등불 줄기
+    if (b.lk && b.lk.length && G.time - b.lkT < 0.35 && PFX72.on('nbeam') && PFX72.on('nbeamB')) for (const e of b.lk) { if (e.dead) continue; const L = Math.hypot(e.x - hx, e.y - hy - sw) || 1; PFX72.at(c, A.bind > 0 ? 'nbeamB' : 'nbeam', hx, hy + sw, now + (e.id || 0) * 0.11, { rot: Math.atan2(e.y - hy - sw, e.x - hx), sx: L / 136, sy: NS111 }); }   // 0.80 영혼 등불 줄기
     if (A.bind > 0 && !PFX72.on('naura')) { c.globalAlpha = 0.35; c.strokeStyle = H.c3; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, 20 + Math.sin(now * 8) * 2, 0, tau); c.stroke(); }
   }
   if (A.hole && !A.hole.p) { const o = A.hole, k = o.t / N64C.seal.open; c.globalAlpha = 0.7 * (1 - k); c.fillStyle = '#120a1e'; c.beginPath(); c.ellipse(o.x, o.y, 9 * (1 - k * 0.5), 6, o.a, 0, tau); c.fill();
@@ -16423,7 +16423,7 @@ function turretAtk65(m, S, now) {
   m.tg = e; m.a = Math.atan2(e.y - m.y, e.x - m.x); m.shotN++; m.fireT = now;
   const base = tFire65(S); m.cd = aw === 'A' ? Math.max(E65C.gat.min * (S.cd / WEAPONS.turret.base.cd), base - E65C.gat.step * m.gat * (S.cd / WEAPONS.turret.base.cd)) : base;
   const v = vol65(m), dm = S.dmg * v * (br === 'B' ? E65C.big.k : 1), col = ECOL().c1, L65 = Math.max(range, Math.hypot(e.x - m.x, e.y - m.y) + 10);   // 0.69 수문장·마왕 1.3배 조준 시 탄이 닿게
-  EP111(v > 1 ? 'emzB' : aw === 'A' ? 'emzR' + Math.min(3, Math.round(3 * m.gat / E65C.gat.cap)) : br === 'A' ? 'emzT' : 'emz', m.x + Math.cos(m.a) * 14, m.y - 6 + Math.sin(m.a) * 14, { rot: m.a });   // 0.80 총구 불꽃
+  EP111(v > 1 ? 'emzB' : aw === 'A' ? 'emzR' + Math.min(3, Math.round(3 * m.gat / E65C.gat.cap)) : br === 'A' ? 'emzT' : 'emz', m.x + Math.cos(m.a) * 14, m.y - 6 + Math.sin(m.a) * 14, { dir: m.a });   // 0.80 총구 불꽃
   withCR60(roll60(w), () => {
     if (aw === 'B' && m.shotN % E65C.mortar.every === 0) {                            // 박격포: 4번째 발사마다 가장 큰 무리에 곡사 포탄
       const t = bigCluster65(m.x, m.y, range, E65C.mortar.look) || e;
@@ -17169,7 +17169,7 @@ function drawP66(c) {
     c.globalAlpha = fade; c.fillStyle = '#3a1a08'; c.fillRect(o.x - 2.5, o.y - 3, 1.5, 1.5); c.fillRect(o.x + 1, o.y - 3, 1.5, 1.5); }
   for (const w of p.weapons) if (w.fu && w.fu.job === 'pyromancer' && w.id === 'lamp' && w.lk && G.time - w.lkT < 0.35) {   // 화염 등불: 곁에 뜬 등불 + 휘어지는 불줄기 (오래 이어질수록 굵고 하얗게)
     const hx = p.x - 14, hy = p.y - 20 + Math.sin(now * 3) * 2;
-    if (PFX72.on('plamp') && PFX72.on('pstream2')) {   // 0.80: 등불 + 불줄기 (이어진 시간 0~1초·1~2초·2초~ 열기 3단계)
+    if (PFX72.on('plamp') && PFX72.on('pstream0') && PFX72.on('pstream1') && PFX72.on('pstream2')) {   // 0.80: 등불 + 불줄기 (이어진 시간 0~1초·1~2초·2초~ 열기 3단계)
       for (const e of w.lk) { if (e.dead) continue; const t0 = w.lk66 && w.lk66.get(e), u = t0 != null ? now - t0 : 0, L = Math.hypot(e.x - hx, e.y - hy) || 1;
         PFX72.at(c, u < 1 ? 'pstream0' : u < 2 ? 'pstream1' : 'pstream2', hx, hy, now, { rot: Math.atan2(e.y - hy, e.x - hx), sx: L / 128, sy: 1 }); }
       PFX72.at(c, 'plamp', hx, hy, now); continue; }
@@ -17584,7 +17584,7 @@ function drawR67(c) {
     o.es.forEach((e, i) => { if (e.dead) return; const a = i / Math.max(1, o.es.length) * tau, sx = o.x + Math.cos(a) * o.R, sy = o.y + Math.sin(a) * o.R, u = Math.min(1, o.t / 0.15); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + (e.x - sx) * u, sy + (e.y - sy) * u); c.stroke(); });
     c.setLineDash([]); }
   if (P.sky) { const B = P.sky, C = R67C.sky, fall = B.land ? 0 : Math.min(1, -B.t / C.late) * 220, sw = B.land ? Math.sin(now * 6) * 0.15 : 0;   // 하늘의 대종
-    if (B.land && PFX72.at(c, 'hzone', B.x, B.y, B.t, { s: C.R / 150 })) { /* 0.80 대종 범위 */ } else if (B.land) { c.globalAlpha = 0.14; c.fillStyle = H.c1; c.beginPath(); c.arc(B.x, B.y, C.R, 0, tau); c.fill(); c.globalAlpha = 0.4; c.strokeStyle = H.c1; c.lineWidth = 2; c.stroke(); }
+    if (B.land && PFX72.on('hzone')) { /* 0.80 대종 범위 = 바닥 층(unders) */ } else if (B.land) { c.globalAlpha = 0.14; c.fillStyle = H.c1; c.beginPath(); c.arc(B.x, B.y, C.R, 0, tau); c.fill(); c.globalAlpha = 0.4; c.strokeStyle = H.c1; c.lineWidth = 2; c.stroke(); }
     c.save(); c.translate(B.x, B.y - 30 - fall); c.rotate(sw); c.globalAlpha = 0.95; c.fillStyle = H.c1;
     c.beginPath(); c.moveTo(-10, -26); c.quadraticCurveTo(-12, 8, -26, 22); c.lineTo(26, 22); c.quadraticCurveTo(12, 8, 10, -26); c.closePath(); c.fill();
     c.fillStyle = H.c2; c.fillRect(-26, 18, 52, 5); c.fillStyle = '#B8902F'; c.beginPath(); c.arc(0, 26, 5, 0, tau); c.fill(); c.restore(); }
@@ -17618,7 +17618,7 @@ function drawR67(c) {
     c.globalAlpha = 0.5 * (1 - k); c.fillStyle = '#FFF8E7'; c.beginPath(); c.arc(o.x, o.y, o.big ? R67C.judge.R : 10, 0, tau); c.fill(); }
   if (P.shieldT > 0 && PFX72.at(c, 'hshield', p.x, p.y - 4, now)) { /* 0.80 보호막 */ } else if (P.shieldT > 0) { c.globalAlpha = 0.25 + 0.1 * Math.sin(now * 10); c.strokeStyle = H.c1; c.lineWidth = 2.5; c.beginPath(); c.arc(p.x, p.y - 4, 22, 0, tau); c.stroke(); c.fillStyle = H.c2; c.globalAlpha = 0.1; c.fill(); }   // 보호막
   const gx = p.x - p.face.x * 4, gy = p.y - 40, st = stage67(), glow = P.gT > 0 ? 1 : P.hold >= 0 ? 0.75 + 0.25 * Math.sin(now * 12) : st / 3 * 0.7;   // 머리 위 여신 (모일수록 밝고 빛무리 증가)
-  const ml = P.gT > 0 ? 0 : P.hold >= 0 ? 'hmotesH' : st >= 2 ? 'hmotes2' : P.pray > 0.05 ? 'hmotes1' : 0, mOn = PFX72.on('hmotes1');   // 0.80 기도 단계 빛 알갱이 (여신 자리)
+  const ml = P.gT > 0 ? 0 : P.hold >= 0 ? 'hmotesH' : st >= 2 ? 'hmotes2' : P.pray > 0.05 ? 'hmotes1' : 0, mOn = PFX72.on('hmotes1') && PFX72.on('hmotes2') && PFX72.on('hmotesH');   // 0.80 기도 단계 빛 알갱이 (여신 자리)
   if (ml && mOn) PFX72.at(c, ml, gx, gy, now);
   for (const o of P.motes) { const k = o.t / o.dur;                                   // 빨려 드는 빛 입자·성검 빛 조각
     if (o.p || (!o.shard && mOn)) continue;
@@ -17633,7 +17633,7 @@ function drawR67(c) {
   c.globalAlpha = 1;
 }
 /* 0.80 금빛 촛대 빛 웅덩이 (바닥 층) */
-PFX72.unders.push(c => { if (!isR67() || !G.r67) return; for (const o of G.r67.candles) PFX72.at(c, 'hcandle', o.x, o.y, o.t, { s: o.R / 70, a: Math.min(1, o.t * 4) * Math.min(1, (R67C.candle.life - o.t) * 2) }); });
+PFX72.unders.push(c => { if (!isR67() || !G.r67) return; const B = G.r67.sky; if (B && B.land) PFX72.at(c, 'hzone', B.x, B.y, B.t, { s: R67C.sky.R / 150 }); for (const o of G.r67.candles) PFX72.at(c, 'hcandle', o.x, o.y, o.t, { s: o.R / 70, a: Math.min(1, o.t * 4) * Math.min(1, (R67C.candle.life - o.t) * 2) }); });
 /* ============================================================
    0.68 드루이드 구현 (회차 98, 분할 구현 9차) — 기준: docs/characters/druid.md
    • 고유 규칙(자신형 + 연성형): 야수 변신 — 늑대로 시작, 1.5초 멈추면 반대 형태로 전환, 전환 후 4초 재전환 불가, 두 형태 모두 자유 이동
@@ -17977,7 +17977,7 @@ function drawD68(c) {
     const fx0 = o.x + 16, fy0 = o.y - 16; c.globalAlpha = 1 - k * 0.5; c.strokeStyle = H.c1; c.lineWidth = 1.5; c.beginPath(); c.moveTo(fx0, fy0 + 10); c.lineTo(fx0, fy0); c.stroke(); c.fillStyle = o.bear ? '#a47ad0' : '#c8a0f0'; c.beginPath(); c.arc(fx0 + Math.sin(now * 10) * 2, fy0, o.bear ? 5 : 3.5, 0, Math.PI); c.fill(); }
   for (const o of D.pools) { const k = o.t / D68C.flower.pool.life; if (o.p) continue; c.globalAlpha = 0.45 * (1 - k * 0.7); c.fillStyle = '#8fd14a'; c.beginPath(); c.ellipse(o.x, o.y, o.R, o.R * 0.55, 0, 0, tau); c.fill(); }   // 바닥 독액
   for (const o of D.bushes) { const k = o.t / D68C.bush.life, al = Math.min(1, o.t * 5) * Math.min(1, (1 - k) * 4), b = bear68();   // 덩굴 덤불 (잎·꽃망울)
-    if (PFX72.on('dbush')) continue;
+    if (PFX72.on('dbush') && PFX72.on('dbushB')) continue;
     c.globalAlpha = 0.7 * al; c.fillStyle = b ? '#5b4a2a' : '#3f8a3a'; for (let i = 0; i < 6; i++) { const a = i / 6 * tau; c.beginPath(); c.arc(o.x + Math.cos(a) * o.R * 0.55, o.y + Math.sin(a) * o.R * 0.35, o.R * 0.4, 0, tau); c.fill(); }
     c.fillStyle = H.c3; c.globalAlpha = al; c.beginPath(); c.arc(o.x - 4, o.y - 3, 2, 0, tau); c.arc(o.x + 5, o.y + 2, 2, 0, tau); c.fill(); }
   for (const o of D.spikes) { if (o.p) continue; const k = o.t / o.dur, al = k > 0.75 ? (1 - k) / 0.25 : 1, x = o.e && !o.e.dead ? o.e.x : o.x, y = o.e && !o.e.dead ? o.e.y : o.y;   // 가시 덩굴 (가시 창 = 들어 올림)
@@ -18003,7 +18003,7 @@ function drawD68(c) {
   for (const s of D.hawks) { const ux = Math.cos(s.a), uy = Math.sin(s.a), sc = s.bear ? 1.4 : 1, fl = Math.sin(now * 30) * 4 * sc;   // 매 강하 (곰 = 큰 수리)
     if (!PFX72.at(c, s.bear ? 'dhawkW' : 'dhawk', s.x, s.y, s.d / D68C.hawk.sp, { dir: s.a, s: DS111 })) { c.globalAlpha = 0.3; c.strokeStyle = '#eef7e8'; c.lineWidth = s.w * 0.4; c.beginPath(); c.moveTo(s.x - ux * 40, s.y - uy * 40); c.lineTo(s.x, s.y); c.stroke(); }
     c.globalAlpha = 1; c.fillStyle = s.bear ? '#5a3e22' : '#8a6a46'; c.beginPath(); c.moveTo(s.x + ux * 8 * sc, s.y + uy * 8 * sc); c.lineTo(s.x - uy * (10 * sc + fl), s.y + ux * (10 * sc + fl)); c.lineTo(s.x - ux * 6 * sc, s.y - uy * 6 * sc); c.lineTo(s.x + uy * (10 * sc + fl), s.y - ux * (10 * sc + fl)); c.closePath(); c.fill(); }
-  for (const w of p.weapons) if (w.fu && w.fu.job === 'druid' && w.id === 'lamp' && w.lk && G.time - w.lkT < 0.35 && !PFX72.on('droot')) {   // 생명 뿌리: 발밑에서 땅 위로 이어진 뿌리, 맥박치듯 초록 빛
+  for (const w of p.weapons) if (w.fu && w.fu.job === 'druid' && w.id === 'lamp' && w.lk && G.time - w.lkT < 0.35 && !(PFX72.on('droot') && PFX72.on('drootB'))) {   // 생명 뿌리: 발밑에서 땅 위로 이어진 뿌리, 맥박치듯 초록 빛
     for (const e of w.lk) { if (e.dead) continue; const dx = e.x - p.x, dy = e.y - p.y + 4;
       c.globalAlpha = 0.95; c.strokeStyle = bear68() ? '#6b4a2b' : '#7a5c3a'; c.lineWidth = bear68() ? 4 : 2.5; c.beginPath();
       for (let i = 0; i <= 10; i++) { const u = i / 10, x = p.x + dx * u + Math.sin(u * 9 + e.id) * 4, y = p.y + 4 + dy * u + Math.cos(u * 7) * 2; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();

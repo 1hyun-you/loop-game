@@ -291,7 +291,7 @@ function drawP66(c) {
     c.globalAlpha = fade; c.fillStyle = '#3a1a08'; c.fillRect(o.x - 2.5, o.y - 3, 1.5, 1.5); c.fillRect(o.x + 1, o.y - 3, 1.5, 1.5); }
   for (const w of p.weapons) if (w.fu && w.fu.job === 'pyromancer' && w.id === 'lamp' && w.lk && G.time - w.lkT < 0.35) {   // 화염 등불: 곁에 뜬 등불 + 휘어지는 불줄기 (오래 이어질수록 굵고 하얗게)
     const hx = p.x - 14, hy = p.y - 20 + Math.sin(now * 3) * 2;
-    if (PFX72.on('plamp') && PFX72.on('pstream2')) {   // 0.80: 등불 + 불줄기 (이어진 시간 0~1초·1~2초·2초~ 열기 3단계)
+    if (PFX72.on('plamp') && PFX72.on('pstream0') && PFX72.on('pstream1') && PFX72.on('pstream2')) {   // 0.80: 등불 + 불줄기 (이어진 시간 0~1초·1~2초·2초~ 열기 3단계)
       for (const e of w.lk) { if (e.dead) continue; const t0 = w.lk66 && w.lk66.get(e), u = t0 != null ? now - t0 : 0, L = Math.hypot(e.x - hx, e.y - hy) || 1;
         PFX72.at(c, u < 1 ? 'pstream0' : u < 2 ? 'pstream1' : 'pstream2', hx, hy, now, { rot: Math.atan2(e.y - hy, e.x - hx), sx: L / 128, sy: 1 }); }
       PFX72.at(c, 'plamp', hx, hy, now); continue; }

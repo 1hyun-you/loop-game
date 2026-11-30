@@ -39,7 +39,7 @@ const ACOL = () => HERO60.archer;
 /* ★0.80 이펙트(회차 111): pixelfx(pfx72.js a* 키, 원본 dev/pfx/game/arc-*.js, 구성 dev/pfx/plan/archer.md) — 효과 1칸 ≈ 월드 1.25(AS), 구워지기 전 옛 도형, 연성 대상 화면 안 적만 */
 const A111KEYS = ['ashot0', 'ashot1', 'ashot2', 'ashot3', 'ashotS', 'ahit', 'ahitB', 'aflinch', 'afocus1', 'afocus2', 'afocus3', 'afan', 'avolley', 'agiant', 'aup', 'adrop', 'ahunt', 'agaze', 'astorm', 'amoon', 'aknife', 'astuck', 'aperch', 'aclaw', 'afire', 'arope', 'areel', 'abite', 'awhine', 'ahowl', 'alash', 'awrap'];
 const AS111 = 1.25, AP111 = (k, x, y, o) => PFX72.play(k, x, y, Object.assign({ s: AS111 }, o || {}));
-function focusLv111() { const b = stillBonus63(); if (!(b > 0)) return 0; const mx = G.p.job2 === 'A' ? A63C.eye.max : A63C.still.spd, r = b / mx; return r < 0.5 ? 1 : r < 0.999 ? 2 : 3; }
+function focusLv111() { const b = stillBonus63(); if (!(b > 0)) return 0; const mx = G.p.job2 === 'A' ? A63C.eye.max : A63C.still.spd, r = b / mx; return r < 1 / 3 ? 1 : r < 0.999 ? 2 : 3; }   // 1 = 처음, 2 = 1/3 넘음, 3 = 최대 (plan 1/3·2/3·최대 중 2/3 구간은 2단계에 합침, 가안)
 const ak63 = (w, S) => fk60r(w, S);                              // 짝 무기 강화·보조 효과 배율
 const ac63 = (w, S) => S.cd / WEAPONS[w.id].base.cd;
 const own63 = w => !!(w && (w.base || w.fu));                                       // 인물 규칙 대상 (전용·연성)
@@ -224,7 +224,7 @@ function perchTick63(dt) {
       continue;
     }
     o.atk -= dt * ultCdMul(); if (o.atk > 0) continue;
-    const w = o.w, S = wStats(w), e = nearestEnemy(o.x, o.y, C.R * S.area);
+    const w = o.w, S = wStats(w), e = nearV60(o.x, o.y, C.R * S.area);   // 0.80 화면 안 적만 (교차 검토 반영)
     if (!e) { o.atk = 0.25; continue; }
     o.atk = C.atk * ac63(w, S);
     o.hk = { e, t: 0, ex: e.x, ey: e.y, d: C.dmg * ak63(w, S), cr: roll60(w) };       // 매 1번 공격 = 공격 1번 판정

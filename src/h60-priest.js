@@ -353,7 +353,7 @@ function drawR67(c) {
     o.es.forEach((e, i) => { if (e.dead) return; const a = i / Math.max(1, o.es.length) * tau, sx = o.x + Math.cos(a) * o.R, sy = o.y + Math.sin(a) * o.R, u = Math.min(1, o.t / 0.15); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + (e.x - sx) * u, sy + (e.y - sy) * u); c.stroke(); });
     c.setLineDash([]); }
   if (P.sky) { const B = P.sky, C = R67C.sky, fall = B.land ? 0 : Math.min(1, -B.t / C.late) * 220, sw = B.land ? Math.sin(now * 6) * 0.15 : 0;   // 하늘의 대종
-    if (B.land && PFX72.at(c, 'hzone', B.x, B.y, B.t, { s: C.R / 150 })) { /* 0.80 대종 범위 */ } else if (B.land) { c.globalAlpha = 0.14; c.fillStyle = H.c1; c.beginPath(); c.arc(B.x, B.y, C.R, 0, tau); c.fill(); c.globalAlpha = 0.4; c.strokeStyle = H.c1; c.lineWidth = 2; c.stroke(); }
+    if (B.land && PFX72.on('hzone')) { /* 0.80 대종 범위 = 바닥 층(unders) */ } else if (B.land) { c.globalAlpha = 0.14; c.fillStyle = H.c1; c.beginPath(); c.arc(B.x, B.y, C.R, 0, tau); c.fill(); c.globalAlpha = 0.4; c.strokeStyle = H.c1; c.lineWidth = 2; c.stroke(); }
     c.save(); c.translate(B.x, B.y - 30 - fall); c.rotate(sw); c.globalAlpha = 0.95; c.fillStyle = H.c1;
     c.beginPath(); c.moveTo(-10, -26); c.quadraticCurveTo(-12, 8, -26, 22); c.lineTo(26, 22); c.quadraticCurveTo(12, 8, 10, -26); c.closePath(); c.fill();
     c.fillStyle = H.c2; c.fillRect(-26, 18, 52, 5); c.fillStyle = '#B8902F'; c.beginPath(); c.arc(0, 26, 5, 0, tau); c.fill(); c.restore(); }
@@ -387,7 +387,7 @@ function drawR67(c) {
     c.globalAlpha = 0.5 * (1 - k); c.fillStyle = '#FFF8E7'; c.beginPath(); c.arc(o.x, o.y, o.big ? R67C.judge.R : 10, 0, tau); c.fill(); }
   if (P.shieldT > 0 && PFX72.at(c, 'hshield', p.x, p.y - 4, now)) { /* 0.80 보호막 */ } else if (P.shieldT > 0) { c.globalAlpha = 0.25 + 0.1 * Math.sin(now * 10); c.strokeStyle = H.c1; c.lineWidth = 2.5; c.beginPath(); c.arc(p.x, p.y - 4, 22, 0, tau); c.stroke(); c.fillStyle = H.c2; c.globalAlpha = 0.1; c.fill(); }   // 보호막
   const gx = p.x - p.face.x * 4, gy = p.y - 40, st = stage67(), glow = P.gT > 0 ? 1 : P.hold >= 0 ? 0.75 + 0.25 * Math.sin(now * 12) : st / 3 * 0.7;   // 머리 위 여신 (모일수록 밝고 빛무리 증가)
-  const ml = P.gT > 0 ? 0 : P.hold >= 0 ? 'hmotesH' : st >= 2 ? 'hmotes2' : P.pray > 0.05 ? 'hmotes1' : 0, mOn = PFX72.on('hmotes1');   // 0.80 기도 단계 빛 알갱이 (여신 자리)
+  const ml = P.gT > 0 ? 0 : P.hold >= 0 ? 'hmotesH' : st >= 2 ? 'hmotes2' : P.pray > 0.05 ? 'hmotes1' : 0, mOn = PFX72.on('hmotes1') && PFX72.on('hmotes2') && PFX72.on('hmotesH');   // 0.80 기도 단계 빛 알갱이 (여신 자리)
   if (ml && mOn) PFX72.at(c, ml, gx, gy, now);
   for (const o of P.motes) { const k = o.t / o.dur;                                   // 빨려 드는 빛 입자·성검 빛 조각
     if (o.p || (!o.shard && mOn)) continue;
@@ -402,4 +402,4 @@ function drawR67(c) {
   c.globalAlpha = 1;
 }
 /* 0.80 금빛 촛대 빛 웅덩이 (바닥 층) */
-PFX72.unders.push(c => { if (!isR67() || !G.r67) return; for (const o of G.r67.candles) PFX72.at(c, 'hcandle', o.x, o.y, o.t, { s: o.R / 70, a: Math.min(1, o.t * 4) * Math.min(1, (R67C.candle.life - o.t) * 2) }); });
+PFX72.unders.push(c => { if (!isR67() || !G.r67) return; const B = G.r67.sky; if (B && B.land) PFX72.at(c, 'hzone', B.x, B.y, B.t, { s: R67C.sky.R / 150 }); for (const o of G.r67.candles) PFX72.at(c, 'hcandle', o.x, o.y, o.t, { s: o.R / 70, a: Math.min(1, o.t * 4) * Math.min(1, (R67C.candle.life - o.t) * 2) }); });

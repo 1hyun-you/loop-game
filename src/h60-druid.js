@@ -341,7 +341,7 @@ function drawD68(c) {
     const fx0 = o.x + 16, fy0 = o.y - 16; c.globalAlpha = 1 - k * 0.5; c.strokeStyle = H.c1; c.lineWidth = 1.5; c.beginPath(); c.moveTo(fx0, fy0 + 10); c.lineTo(fx0, fy0); c.stroke(); c.fillStyle = o.bear ? '#a47ad0' : '#c8a0f0'; c.beginPath(); c.arc(fx0 + Math.sin(now * 10) * 2, fy0, o.bear ? 5 : 3.5, 0, Math.PI); c.fill(); }
   for (const o of D.pools) { const k = o.t / D68C.flower.pool.life; if (o.p) continue; c.globalAlpha = 0.45 * (1 - k * 0.7); c.fillStyle = '#8fd14a'; c.beginPath(); c.ellipse(o.x, o.y, o.R, o.R * 0.55, 0, 0, tau); c.fill(); }   // 바닥 독액
   for (const o of D.bushes) { const k = o.t / D68C.bush.life, al = Math.min(1, o.t * 5) * Math.min(1, (1 - k) * 4), b = bear68();   // 덩굴 덤불 (잎·꽃망울)
-    if (PFX72.on('dbush')) continue;
+    if (PFX72.on('dbush') && PFX72.on('dbushB')) continue;
     c.globalAlpha = 0.7 * al; c.fillStyle = b ? '#5b4a2a' : '#3f8a3a'; for (let i = 0; i < 6; i++) { const a = i / 6 * tau; c.beginPath(); c.arc(o.x + Math.cos(a) * o.R * 0.55, o.y + Math.sin(a) * o.R * 0.35, o.R * 0.4, 0, tau); c.fill(); }
     c.fillStyle = H.c3; c.globalAlpha = al; c.beginPath(); c.arc(o.x - 4, o.y - 3, 2, 0, tau); c.arc(o.x + 5, o.y + 2, 2, 0, tau); c.fill(); }
   for (const o of D.spikes) { if (o.p) continue; const k = o.t / o.dur, al = k > 0.75 ? (1 - k) / 0.25 : 1, x = o.e && !o.e.dead ? o.e.x : o.x, y = o.e && !o.e.dead ? o.e.y : o.y;   // 가시 덩굴 (가시 창 = 들어 올림)
@@ -367,7 +367,7 @@ function drawD68(c) {
   for (const s of D.hawks) { const ux = Math.cos(s.a), uy = Math.sin(s.a), sc = s.bear ? 1.4 : 1, fl = Math.sin(now * 30) * 4 * sc;   // 매 강하 (곰 = 큰 수리)
     if (!PFX72.at(c, s.bear ? 'dhawkW' : 'dhawk', s.x, s.y, s.d / D68C.hawk.sp, { dir: s.a, s: DS111 })) { c.globalAlpha = 0.3; c.strokeStyle = '#eef7e8'; c.lineWidth = s.w * 0.4; c.beginPath(); c.moveTo(s.x - ux * 40, s.y - uy * 40); c.lineTo(s.x, s.y); c.stroke(); }
     c.globalAlpha = 1; c.fillStyle = s.bear ? '#5a3e22' : '#8a6a46'; c.beginPath(); c.moveTo(s.x + ux * 8 * sc, s.y + uy * 8 * sc); c.lineTo(s.x - uy * (10 * sc + fl), s.y + ux * (10 * sc + fl)); c.lineTo(s.x - ux * 6 * sc, s.y - uy * 6 * sc); c.lineTo(s.x + uy * (10 * sc + fl), s.y - ux * (10 * sc + fl)); c.closePath(); c.fill(); }
-  for (const w of p.weapons) if (w.fu && w.fu.job === 'druid' && w.id === 'lamp' && w.lk && G.time - w.lkT < 0.35 && !PFX72.on('droot')) {   // 생명 뿌리: 발밑에서 땅 위로 이어진 뿌리, 맥박치듯 초록 빛
+  for (const w of p.weapons) if (w.fu && w.fu.job === 'druid' && w.id === 'lamp' && w.lk && G.time - w.lkT < 0.35 && !(PFX72.on('droot') && PFX72.on('drootB'))) {   // 생명 뿌리: 발밑에서 땅 위로 이어진 뿌리, 맥박치듯 초록 빛
     for (const e of w.lk) { if (e.dead) continue; const dx = e.x - p.x, dy = e.y - p.y + 4;
       c.globalAlpha = 0.95; c.strokeStyle = bear68() ? '#6b4a2b' : '#7a5c3a'; c.lineWidth = bear68() ? 4 : 2.5; c.beginPath();
       for (let i = 0; i <= 10; i++) { const u = i / 10, x = p.x + dx * u + Math.sin(u * 9 + e.id) * 4, y = p.y + 4 + dy * u + Math.cos(u * 7) * 2; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();

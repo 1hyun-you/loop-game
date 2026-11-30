@@ -163,7 +163,7 @@ function turretAtk65(m, S, now) {
   m.tg = e; m.a = Math.atan2(e.y - m.y, e.x - m.x); m.shotN++; m.fireT = now;
   const base = tFire65(S); m.cd = aw === 'A' ? Math.max(E65C.gat.min * (S.cd / WEAPONS.turret.base.cd), base - E65C.gat.step * m.gat * (S.cd / WEAPONS.turret.base.cd)) : base;
   const v = vol65(m), dm = S.dmg * v * (br === 'B' ? E65C.big.k : 1), col = ECOL().c1, L65 = Math.max(range, Math.hypot(e.x - m.x, e.y - m.y) + 10);   // 0.69 수문장·마왕 1.3배 조준 시 탄이 닿게
-  EP111(v > 1 ? 'emzB' : aw === 'A' ? 'emzR' + Math.min(3, Math.round(3 * m.gat / E65C.gat.cap)) : br === 'A' ? 'emzT' : 'emz', m.x + Math.cos(m.a) * 14, m.y - 6 + Math.sin(m.a) * 14, { rot: m.a });   // 0.80 총구 불꽃
+  EP111(v > 1 ? 'emzB' : aw === 'A' ? 'emzR' + Math.min(3, Math.round(3 * m.gat / E65C.gat.cap)) : br === 'A' ? 'emzT' : 'emz', m.x + Math.cos(m.a) * 14, m.y - 6 + Math.sin(m.a) * 14, { dir: m.a });   // 0.80 총구 불꽃
   withCR60(roll60(w), () => {
     if (aw === 'B' && m.shotN % E65C.mortar.every === 0) {                            // 박격포: 4번째 발사마다 가장 큰 무리에 곡사 포탄
       const t = bigCluster65(m.x, m.y, range, E65C.mortar.look) || e;

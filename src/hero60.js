@@ -612,7 +612,7 @@ drawWeapons = function (c, inView) {
     c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(t.x, t.y - 2); c.lineTo(t.x + Math.cos(t.a) * 12, t.y - 2 + Math.sin(t.a) * 12); c.stroke();
   }
   c.globalAlpha = 1;
-  for (const w of p.weapons) if (w.id === 'lamp' && !w.fu && w.lk && w.lk.length && G.time - w.lkT < 0.35 && !(w.base && p.job === 'necromancer' && PFX72.on('nbeam'))) {   // 0.80 사령술사 줄기는 이펙트로   // 연성된 등불은 인물 쪽에서 그림   // 영혼 줄기: 적 → 등불로 흐르는 물결선
+  for (const w of p.weapons) if (w.id === 'lamp' && !w.fu && w.lk && w.lk.length && G.time - w.lkT < 0.35 && !(w.base && p.job === 'necromancer' && PFX72.on('nbeam') && PFX72.on('nbeamB'))) {   // 0.80 사령술사 줄기는 이펙트로   // 연성된 등불은 인물 쪽에서 그림   // 영혼 줄기: 적 → 등불로 흐르는 물결선
     const col = wCol60(w), hx = p.x + 10, hy = p.y - 12;
     c.fillStyle = col; c.globalAlpha = 0.9; c.beginPath(); c.arc(hx, hy, 4 + Math.sin(G.time * 9), 0, 7); c.fill();
     c.strokeStyle = col; c.lineWidth = 2.2; c.lineCap = 'round';

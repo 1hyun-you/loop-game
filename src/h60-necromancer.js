@@ -55,7 +55,7 @@ function allyTick64(dt) {
     const an = a.anchor(); a.cd -= dt * ultCdMul();
     if (!a.tg || a.tg.dead || dist2(a.tg.x, a.tg.y, an.x, an.y) > (a.guard + 40) ** 2) {
       a.tg = null; let bd = a.guard * a.guard;
-      gridQuery(an.x, an.y, a.guard, e => { if (e.dead || e.sleep) return; const d = dist2(e.x, e.y, a.x, a.y); if (d < bd) { bd = d; a.tg = e; } });
+      gridQuery(an.x, an.y, a.guard, e => { if (e.dead || e.sleep || (a.kind === 'tomb' && !vis60(e))) return;   /* 0.80 묘비 망령(연성)은 화면 안 적만 */ const d = dist2(e.x, e.y, a.x, a.y); if (d < bd) { bd = d; a.tg = e; } });
     }
     let tx, ty;
     if (a.tg) { tx = a.tg.x; ty = a.tg.y; }
@@ -256,7 +256,7 @@ function fWisp64(w, S) {
 function wispTick64(dt) {
   const A = Ng(), C = N64C.wisp;
   for (const o of A.wisps) {
-    o.t += dt; if (!o.tg || o.tg.dead) o.tg = nearestEnemy(o.x, o.y, 300);
+    o.t += dt; if (!o.tg || o.tg.dead) o.tg = nearV60(o.x, o.y, 300);   // 0.80 다시 잡을 때도 화면 안 적만 (교차 검토 반영)
     if (!o.tg) { if (o.t > C.life) o.dead = true; continue; }                     // 대상이 있으면 닿을 때까지 따라감 (반드시 닿음)
     const dx = o.tg.x - o.x, dy = o.tg.y - o.y, d = Math.hypot(dx, dy) || 1, wob = Math.sin(o.t * 9 + o.ph) * 40;
     o.x += (dx / d * C.sp - dy / d * wob) * dt; o.y += (dy / d * C.sp + dx / d * wob) * dt;
@@ -386,7 +386,7 @@ function drawN64(c) {
     c.globalAlpha = 0.12 + st * 0.06; c.fillStyle = H.c3; c.beginPath(); c.arc(hx, hy + sw, 6 + st * 2.5, 0, tau); c.fill();
     c.globalAlpha = 1; c.strokeStyle = '#3a3048'; c.lineWidth = 1.5; c.strokeRect(hx - 3.5, hy - 4 + sw, 7, 8); c.beginPath(); c.moveTo(hx, hy - 4 + sw); c.lineTo(hx, hy - 8 + sw); c.stroke();
     c.fillStyle = b.aw ? '#e8fbff' : H.c3; c.globalAlpha = 0.5 + st * 0.12; c.fillRect(hx - 2, hy - 2.5 + sw, 4, 5);
-    if (b.lk && b.lk.length && G.time - b.lkT < 0.35 && PFX72.on('nbeam')) for (const e of b.lk) { if (e.dead) continue; const L = Math.hypot(e.x - hx, e.y - hy - sw) || 1; PFX72.at(c, A.bind > 0 ? 'nbeamB' : 'nbeam', hx, hy + sw, now + (e.id || 0) * 0.11, { rot: Math.atan2(e.y - hy - sw, e.x - hx), sx: L / 136, sy: NS111 }); }   // 0.80 영혼 등불 줄기
+    if (b.lk && b.lk.length && G.time - b.lkT < 0.35 && PFX72.on('nbeam') && PFX72.on('nbeamB')) for (const e of b.lk) { if (e.dead) continue; const L = Math.hypot(e.x - hx, e.y - hy - sw) || 1; PFX72.at(c, A.bind > 0 ? 'nbeamB' : 'nbeam', hx, hy + sw, now + (e.id || 0) * 0.11, { rot: Math.atan2(e.y - hy - sw, e.x - hx), sx: L / 136, sy: NS111 }); }   // 0.80 영혼 등불 줄기
     if (A.bind > 0 && !PFX72.on('naura')) { c.globalAlpha = 0.35; c.strokeStyle = H.c3; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, 20 + Math.sin(now * 8) * 2, 0, tau); c.stroke(); }
   }
   if (A.hole && !A.hole.p) { const o = A.hole, k = o.t / N64C.seal.open; c.globalAlpha = 0.7 * (1 - k); c.fillStyle = '#120a1e'; c.beginPath(); c.ellipse(o.x, o.y, 9 * (1 - k * 0.5), 6, o.a, 0, tau); c.fill();
