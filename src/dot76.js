@@ -5,12 +5,18 @@
    • 동작: 서 있기(2장)·걷기(4장)·공격(옆 3장, 실제 발사 순간 기준 0.27초)·쓰러짐(아래 4장), 방향 = 아래·위·옆(왼쪽은 뒤집기)
    • 크기: 1칸 = 화면 1 CSS 픽셀(기기 픽셀 dpr개, 정수 배율), 발바닥 줄 = 60번 줄 → 발 위치(p.y + r × 1.1)
    • 설정 '캐릭터 그림'(새 도트·옛 그림)으로 비교 가능, 기본 새 도트 — 그림체는 재검토 중(회차 106 사용자 결정, GPT 아스트라와 기준 회의)
+   • ★0.80(회차 111): 새 그림체(assets/dot-v2, GPT U0~U8) → pack_heroes.py v2 → assets/dot/heroes2 → DOT_HERO_DATA2, 칸 수 동일(64, 드루이드 3단계 80 — STYLE.md)
+     설정 '캐릭터 그림' = 새 그림체(기본) → 옛 도트 → 옛 그림 순환 (SETTINGS.dot76: 없음·'on'·'v2' = 새 그림체, 'v1' = 옛 도트, 'off' = 옛 그림)
+     적·들판은 새 그림체·옛 도트 모두 GPT 도트(옛 그림만 'off'), 새 그림체에 없는 인물은 옛 도트로 대체
    ============================================================ */
 const DOT76 = (() => {
-  const S = {};
-  if (typeof Image !== 'undefined' && typeof DOT_HERO_DATA !== 'undefined')
-    for (const [j, d] of Object.entries(DOT_HERO_DATA)) { const img = new Image(); S[j] = { img, map: d.map, ok: false, white: null }; img.onload = () => { S[j].ok = true; }; img.src = d.src; }
+  const S1 = {}, S2 = {};
+  const load = (S, data) => { for (const [j, d] of Object.entries(data)) { const img = new Image(); S[j] = { img, map: d.map, ok: false, white: null }; img.onload = () => { S[j].ok = true; }; img.src = d.src; } };
+  if (typeof Image !== 'undefined' && typeof DOT_HERO_DATA !== 'undefined') load(S1, DOT_HERO_DATA);
+  if (typeof Image !== 'undefined' && typeof DOT_HERO_DATA2 !== 'undefined') load(S2, DOT_HERO_DATA2);
   const on = () => typeof SETTINGS === 'undefined' || SETTINGS.dot76 !== 'off';
+  const v2 = () => typeof SETTINGS === 'undefined' || SETTINGS.dot76 !== 'v1';
+  const S = new Proxy({}, { get: (_, j) => (v2() && S2[j] && S2[j].ok ? S2[j] : S1[j]), has: (_, j) => j in S2 || j in S1 });   // 0.80 지금 쓰는 그림 묶음
   function whiteOf(s) {                                          // 피격 번쩍임용 흰 실루엣 (한 번만 만듦)
     if (s.white) return s.white;
     const cv = document.createElement('canvas'); cv.width = s.img.width; cv.height = s.img.height;
@@ -47,7 +53,7 @@ const DOT76 = (() => {
     const k = pick(s, W.pre, mv ? 'walk' : 'idle', dir);
     return k && { s, k, i: Math.floor(G.time * (mv ? 8 : 2)), flip };
   }
-  return { S, on, state, frame, pick, who, whiteOf };
+  return { S, S1, S2, v2, on, state, frame, pick, who, whiteOf };
 })();
 
 /* 그리기 교체: 도트가 준비됐고 설정이 켜져 있으면 새 도트, 아니면 옛 그림 (motion.js drawHeroReact) */
@@ -81,7 +87,7 @@ const _showSettings76 = showSettings;
 showSettings = function (back) {
   _showSettings76.apply(this, arguments);
   const fx = document.getElementById('s_fx72'); if (!fx) return;
-  const v = SETTINGS.dot76 === 'off' ? 'off' : 'on';
-  fx.closest('.row').insertAdjacentHTML('afterend', `<div class="row"><div class="rt"><b>캐릭터 그림</b><span>${v === 'on' ? '새 도트 (GPT 64칸, 그림체 검토 중)' : '옛 그림'}</span></div><button class="tg" id="s_dot76">${v === 'on' ? '새 도트' : '옛 그림'}</button></div>`);
-  on('s_dot76', () => { SETTINGS.dot76 = v === 'on' ? 'off' : 'on'; saveSettings(); keepScroll(() => showSettings(back)); });
+  const v = SETTINGS.dot76 === 'off' ? 'off' : SETTINGS.dot76 === 'v1' ? 'v1' : 'v2', NM = { v2: '새 그림체', v1: '옛 도트', off: '옛 그림' }, DS = { v2: '새 그림체 (GPT U0~U8, 인물 8명·흰 형체)', v1: '옛 도트 (GPT 64칸, 0.76)', off: '옛 그림' };
+  fx.closest('.row').insertAdjacentHTML('afterend', `<div class="row"><div class="rt"><b>캐릭터 그림</b><span>${DS[v]}</span></div><button class="tg" id="s_dot76">${NM[v]}</button></div>`);
+  on('s_dot76', () => { SETTINGS.dot76 = { v2: 'v1', v1: 'off', off: 'v2' }[v]; saveSettings(); keepScroll(() => showSettings(back)); });
 };

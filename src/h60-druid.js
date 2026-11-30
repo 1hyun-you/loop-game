@@ -266,7 +266,8 @@ Object.assign(HERO60.druid, {
   status() { const D = Dg(), f = bear68() ? '곰' : '늑대', lv = wildLv68(); if (D.tree) return '수호목'; return f + (G.p.job2 === 'A' ? ' ' + lv + '단계' : '') + (D.moon > 0 ? ' · 만월' : '') + (D.forest ? ' · 숲' : '') + (D.lock > 0 ? '' : D.still > 0.2 ? ' · 변신 ' + Math.round(D.still / D68C.form.still * 100) + '%' : ''); },
   dials() { const D = Dg(); return [{ ic: bear68() ? '곰' : '늑', col: bear68() ? DCOL().c2 : DCOL().col, k: D.lock > 0 ? 1 - D.lock / D68C.form.lock : Math.min(1, D.still / D68C.form.still) }]; },
   draw: drawD68,
-  drawBody(c, fn) { const o = drawHeroReact; drawHeroReact = () => beast68(c); try { return fn(); } finally { drawHeroReact = o; } },   // 사람 그림 자리에 짐승 그림 (그림자·체력 막대 등은 그대로)
+  drawBody(c, fn) { if (typeof DOT76 !== 'undefined' && DOT76.on() && DOT76.state()) return fn();   // 0.80 오류 수정: 도트가 켜져 있으면 늑대·곰 도트 (0.76부터 임시 도형이 도트를 덮던 문제)
+    const o = drawHeroReact; drawHeroReact = () => beast68(c); try { return fn(); } finally { drawHeroReact = o; } },   // 사람 그림 자리에 짐승 그림 (그림자·체력 막대 등은 그대로)
 });
 
 /* ---------- 드루이드 전용 자동 플레이 ----------

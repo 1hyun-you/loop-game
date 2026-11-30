@@ -9,7 +9,7 @@ NP=$(npm root -g); port=48400; c=0
 for j in $JOBS; do
   port=$((port + 1)); c=$((c + 1))
   NODE_PATH=$NP node dev/vtest.js $N --job $j --out "${PRE}_$j.jsonl" --port $port "$@" > "${PRE}_$j.log" 2>&1 &
-  if [ $c -ge 2 ]; then wait; c=0; fi
+  if [ $c -ge ${PAR:-2} ]; then wait; c=0; fi
 done
 wait
 for j in $JOBS; do printf '%s ' $j; tail -n 3 "${PRE}_$j.log" | head -n 1; rm -f "${PRE}_$j.log"; done
