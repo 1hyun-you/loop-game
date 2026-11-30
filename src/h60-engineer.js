@@ -45,6 +45,11 @@ const MACH65 = {                                                                
 const Eg = () => G.e65 || (G.e65 = { mach: [], cool: {}, bt: 0, chain: false, outT: 0, cmdT: 0, cannon: null, lobs: [], booms: [], sparks: [], links: [], fenceT: 0, mark: null, prev: null });
 const isE65 = () => G.p && G.p.job === 'engineer' && HERO60.engineer.impl;
 const ECOL = () => HERO60.engineer;
+/* ★0.80 이펙트(회차 111): pixelfx(pfx72.js e* 키, 원본 dev/pfx/game/eng-*.js, 구성 dev/pfx/plan/engineer.md) — 효과 1칸 ≈ 월드 1.25(ES), 구워지기 전 옛 도형
+   연성 기계는 화면 안 적만 노림(cover65v), 효과는 위치가 화면(+10%) 밖이면 생략 */
+const E111KEYS = ['emz', 'emzT', 'emzR0', 'emzR1', 'emzR2', 'emzR3', 'emzB', 'esh', 'eshK', 'eshS', 'eshM', 'eshB', 'eburst', 'eblast', 'emortar', 'ebuild', 'ewreck', 'ewreckC', 'ecleave', 'ecleaveF', 'edash', 'enick', 'enickB', 'epierce', 'emelt', 'eheat', 'etorch0', 'etorch1', 'etorch2', 'etorch3', 'ebell', 'ebellE', 'ewireS', 'ewireB', 'ebind', 'ecover', 'ebeacon', 'ebeaconC', 'eflare', 'ezap', 'easm', 'edrop', 'etemp', 'erepair'];
+const ES111 = 1.25, visXY111 = (x, y) => Math.abs(x - G.p.x) <= VIEW.cameraW * 0.6 && Math.abs(y - G.p.y) <= VIEW.cameraH * 0.6;
+const EP111 = (k, x, y, o) => (visXY111(x, y) || (o && o.e && vis60(o.e)) ? PFX72.play(k, x, y, Object.assign({ s: ES111 }, o || {})) : (PFX72.on(k) ? 1 : null));   // 화면 밖이면 그리지 않음(구워졌으면 옛 도형도 생략)
 const ek65 = (w, S) => fk60r(w, S);                              // 짝 무기 강화·보조 효과 배율
 const ec65 = (w, S) => S.cd / WEAPONS[w.id].base.cd;
 /* 0.69 엄호 사격: 기계 사거리 안에 캐릭터에게 바짝 붙은 적이 있으면 그 적(캐릭터에 가장 가까운)부터 → (포탑만) 수문장·마왕이 사거리 1.3배 안이면 그쪽 → 기계에서 가장 가까운 적 */
@@ -58,10 +63,11 @@ function nearCover65(x, y, range) {                                             
 }
 function cover65(x, y, range, bossOK) {
   const best = nearCover65(x, y, range);
-  if (best) { S60().cover = (S60().cover || 0) + 1; return best; }
+  if (best) { S60().cover = (S60().cover || 0) + 1; if (!(best.cv111 > G.time)) { best.cv111 = G.time + 0.6; EP111('ecover', best.x, best.y, { e: best, s: best.r / 10 }); } return best; }
   if (bossOK && E65C.cover.bossK > 0) for (const e of G.enemies) if (!e.dead && (e.gk || e.boss) && (e.x - x) ** 2 + (e.y - y) ** 2 <= (range * E65C.cover.bossK + e.r) ** 2) { S60().coverBoss = (S60().coverBoss || 0) + 1; return e; }   // 수문장·마왕: 사거리 1.3배 안이면 조준 (DESIGN 4장 우선 조준 규칙, 거리 두는 수문장 대응)
   return nearestEnemy(x, y, range);
 }
+function cover65v(x, y, range) { const best = nearCover65(x, y, range); if (best) { S60().cover = (S60().cover || 0) + 1; return best; } return nearV60(x, y, range); }   // 0.80 연성 기계: 화면 안 적만 (엄호 대상은 캐릭터 곁이라 항상 화면 안)
 
 function tFire65(S) { return E65C.turret.fire * (S.cd / WEAPONS.turret.base.cd); }
 const ref65 = () => { const b = baseW(); if (!b) return 10; const S = wStats(b); return S.dmg / Math.max(0.05, tFire65(S)); };   // 무기 기준 = 기본 포탑 1대 초당 피해 (가안, 사령술사 등불 기준과 같은 방식)
@@ -106,7 +112,7 @@ function place65(type, w, o = {}) {
   const E = Eg(), q = o.at || spot65(type), D = MACH65[type], hp = E65C.build.hpBase * (1 + E65C.build.hpMin * G.time / 60) * (type === 'cleave' ? E65C.bot.hpK : 1);
   const m = Object.assign({ type, w, x: q.x, y: q.y, hx: q.x, hy: q.y, r: D.r, hp, mhp: hp, cd: rand(0.1, 0.3), t: 0, a: -Math.PI / 2, shotN: 0, gat: 0 }, o.tmp ? { tmp: o.tmp } : {});
   E.mach.push(m); const S6 = S60(); S6.built = (S6.built || 0) + 1; const B = S6.builtBy || (S6.builtBy = {}); B[type] = (B[type] || 0) + 1;
-  fx({ kind: 'ring', x: m.x, y: m.y, r0: 4, r1: m.r + 12, dur: 0.25, color: ECOL().c1 });
+  if (!EP111('ebuild', m.x, m.y, { s: (m.r + 4) / 13 })) fx({ kind: 'ring', x: m.x, y: m.y, r0: 4, r1: m.r + 12, dur: 0.25, color: ECOL().c1 });
   return m;
 }
 function breakM65(m, why) {                                                           // why: broke(부서짐) · removed(철거) · out(영역 밖 분해) · tmp(임시 기계 종료)
@@ -114,7 +120,7 @@ function breakM65(m, why) {                                                     
   const E = Eg(), S6 = S60();
   if (!m.tmp && (why === 'broke' || why === 'removed')) (E.cool[m.type] || (E.cool[m.type] = [])).push(G.time + E65C.cool[why]);
   S6[why + 'N'] = (S6[why + 'N'] || 0) + 1;
-  E.booms.push({ x: m.x, y: m.y, R: m.r + 10, t: 0, dur: 0.35, parts: 1 });
+  E.booms.push({ x: m.x, y: m.y, R: m.r + 10, t: 0, dur: 0.35, parts: 1, p: EP111(why === 'broke' ? 'ewreck' : 'ewreckC', m.x, m.y, {}) });
 }
 function sweepDead65() { const E = Eg(); if (E.mach.some(m => m.dead)) E.mach = E.mach.filter(m => !m.dead); }
 
@@ -138,9 +144,9 @@ function areaTick65(dt) {
 /* ---------- 기계 동작 ---------- */
 function mSpd65(m) { const E = Eg(), p = G.p; return (p.job2 === 'A' && (dist2(m.x, m.y, p.x, p.y) < E65C.cmd.R ** 2 || (E.cmdT > 0 && inArea65(m.x, m.y)))) ? E65C.cmd.spd : 1; }
 function vol65(m) { const v = m.vol || 1; m.vol = 0; return v; }                      // 총지휘 일제 사격 1회 피해 2배
-function prio65(x, y, range) {                                                        // 우선 조준: 사거리 1.3배 안 수문장·마왕 → 정예 → 최대 체력 높은 적 → 가까운 적
+function prio65(x, y, range, vis) {                                                        // 우선 조준: 사거리 1.3배 안 수문장·마왕 → 정예 → 최대 체력 높은 적 → 가까운 적
   let b = null, bs = -1; const R = range * 1.3;
-  gridQuery(x, y, R, e => { if (e.dead || e.sleep) return; const d = Math.sqrt(dist2(x, y, e.x, e.y)), boss = e.gk || e.boss || e.cmd;
+  gridQuery(x, y, R, e => { if (e.dead || e.sleep || (vis && !vis60(e))) return; const d = Math.sqrt(dist2(x, y, e.x, e.y)), boss = e.gk || e.boss || e.cmd;
     if (!boss && d > range) return; const s = (boss ? 3e6 : 0) + (e.elite ? 2e6 : 0) + (e.mhp || e.hp) * 100 - d; if (s > bs) { bs = s; b = e; } });
   return b;
 }
@@ -157,6 +163,7 @@ function turretAtk65(m, S, now) {
   m.tg = e; m.a = Math.atan2(e.y - m.y, e.x - m.x); m.shotN++; m.fireT = now;
   const base = tFire65(S); m.cd = aw === 'A' ? Math.max(E65C.gat.min * (S.cd / WEAPONS.turret.base.cd), base - E65C.gat.step * m.gat * (S.cd / WEAPONS.turret.base.cd)) : base;
   const v = vol65(m), dm = S.dmg * v * (br === 'B' ? E65C.big.k : 1), col = ECOL().c1, L65 = Math.max(range, Math.hypot(e.x - m.x, e.y - m.y) + 10);   // 0.69 수문장·마왕 1.3배 조준 시 탄이 닿게
+  EP111(v > 1 ? 'emzB' : aw === 'A' ? 'emzR' + Math.min(3, Math.round(3 * m.gat / E65C.gat.cap)) : br === 'A' ? 'emzT' : 'emz', m.x + Math.cos(m.a) * 14, m.y - 6 + Math.sin(m.a) * 14, { rot: m.a });   // 0.80 총구 불꽃
   withCR60(roll60(w), () => {
     if (aw === 'B' && m.shotN % E65C.mortar.every === 0) {                            // 박격포: 4번째 발사마다 가장 큰 무리에 곡사 포탄
       const t = bigCluster65(m.x, m.y, range, E65C.mortar.look) || e;
@@ -165,7 +172,7 @@ function turretAtk65(m, S, now) {
     }
     const n = br === 'A' ? 2 : 1, ox = -Math.sin(m.a) * 4, oy = Math.cos(m.a) * 4;
     for (let i = 0; i < n; i++) { const s = n > 1 ? (i ? 1 : -1) : 0;
-      if (br === 'B') shoot({ kind: 'shell', x: m.x + ox * s, y: m.y - 6 + oy * s, ang: m.a, sp: C.sp, r: 5, dmg: dm, R: E65C.big.R * S.area, life: L65 / C.sp, color: col, src: 'turret', e65: 1, on44: pr => explode(pr.x, pr.y, pr.R, pr.dmg, 'turret', '#ffcf7a') });
+      if (br === 'B') shoot({ kind: 'shell', x: m.x + ox * s, y: m.y - 6 + oy * s, ang: m.a, sp: C.sp, r: 5, dmg: dm, R: E65C.big.R * S.area, life: L65 / C.sp, color: col, src: 'turret', e65: 1, on44: pr => { explode(pr.x, pr.y, pr.R, pr.dmg, 'turret', '#ffcf7a'); if (EP111('eburst', pr.x, pr.y, { s: pr.R / 24 })) hideLast72('ring', 'eburst'); } });
       else shoot({ kind: 'arrow', x: m.x + ox * s, y: m.y - 6 + oy * s, ang: m.a, sp: C.sp, r: 4, dmg: dm, pierce: 0, life: L65 / C.sp, color: col, src: 'turret', e65: 1 });
     }
   });
@@ -174,7 +181,7 @@ function turretAtk65(m, S, now) {
 /* 연성 기계 7종 */
 const MACT65 = {
   cleave(m, S, now, dt) {                                                             // 대검 기계병: 자기 자리 근처를 걸으며 다가온 적을 벰, 3마리 이상 몰리면 회전 베기
-    const C = E65C.bot, e = cover65(m.hx, m.hy, C.roam + C.range * S.area);
+    const C = E65C.bot, e = cover65v(m.hx, m.hy, C.roam + C.range * S.area);
     let tx = m.hx, ty = m.hy; if (e) { tx = e.x; ty = e.y; }
     const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, st = e ? Math.max(0, d - e.r - C.range * S.area * 0.6) : d;
     if (st > 1) { const s = Math.min(st, C.sp * dt); let nx = m.x + dx / d * s, ny = m.y + dy / d * s; const hd = Math.hypot(nx - m.hx, ny - m.hy);
@@ -184,26 +191,26 @@ const MACT65 = {
     let n = 0; gridQuery(m.x, m.y, R, () => { n++; });
     const spin = n >= C.spinN, d0 = C.dmg * ek65(m.w, S) * vol65(m), kb = WEAPONS.cleave.base.kb * (spin ? C.spinKb : 1);
     withCR60(roll60(m.w), () => gridQuery(m.x, m.y, R, o => { let da = Math.atan2(o.y - m.y, o.x - m.x) - m.a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (spin || Math.abs(da) <= C.arc / 2 + 0.15) damageEnemy(o, d0, { kb, fx: m.x, fy: m.y, src: 'cleave' }); }));
-    m.spin = spin; Eg().booms.push({ x: m.x, y: m.y, R, t: 0, dur: 0.2, sw: 1, a: m.a, full: spin }); if (spin) S60().botSpin = (S60().botSpin || 0) + 1;
+    m.spin = spin; Eg().booms.push({ x: m.x, y: m.y, R, t: 0, dur: 0.2, sw: 1, a: m.a, full: spin, p: EP111(spin ? 'ecleaveF' : 'ecleave', m.x, m.y, { rot: m.a, s: R / 69 }) }); if (spin) S60().botSpin = (S60().botSpin || 0) + 1;
     S60().botHit = (S60().botHit || 0) + 1;
   },
   dagger(m, S, now, dt) {                                                             // 칼날 드론: 충전대에서 날아가 적을 긋고 돌아옴, 돌아오는 길의 적도 한 번 더 그음
     const C = E65C.drone;
     if (m.dr) { m.dr.t += dt; return; }
-    if (m.cd > 0) return; const e = cover65(m.x, m.y, C.range * S.area); if (!e) { m.cd = 0.25; return; }
+    if (m.cd > 0) return; const e = cover65v(m.x, m.y, C.range * S.area); if (!e) { m.cd = 0.25; return; }
     m.cd = C.cd * ec65(m.w, S); m.fireT = now;
     const d = Math.sqrt(dist2(m.x, m.y, e.x, e.y)), go = d / C.sp, dm = ek65(m.w, S) * vol65(m), ctx = roll60(m.w);
     m.dr = { e, x: e.x, y: e.y, t: 0, go };
     G.later.push({ t: go, f: () => { if (G.result || m.dead) { m.dr = null; return; } const tx = e.dead ? m.dr.x : e.x, ty = e.dead ? m.dr.y : e.y; m.dr.x = tx; m.dr.y = ty; m.dr.back = G.time;
-      if (!e.dead) { cut60(e, '#dfe6ee'); withCR60(ctx, () => damageEnemy(e, C.dmg * dm, { src: 'dagger', fx: m.x, fy: m.y })); }
+      if (!e.dead) { if (!EP111('enick', e.x, e.y, { e, rot: Math.atan2(e.y - m.y, e.x - m.x) })) cut60(e, '#dfe6ee'); withCR60(ctx, () => damageEnemy(e, C.dmg * dm, { src: 'dagger', fx: m.x, fy: m.y })); }
       G.later.push({ t: go, f: () => { if (!m.dr) return; const hit = []; const L = Math.sqrt(dist2(m.x, m.y, tx, ty)) || 1, ux = (m.x - tx) / L, uy = (m.y - ty) / L;
         gridQuery((tx + m.x) / 2, (ty + m.y) / 2, L / 2 + C.w, o => { if (o === e) return; const rx = o.x - tx, ry = o.y - ty, al = rx * ux + ry * uy; if (al > 0 && al < L && Math.abs(rx * uy - ry * ux) < C.w / 2 + o.r) hit.push(o); });
-        withCR60(ctx, () => { for (const o of hit) { cut60(o, '#dfe6ee'); damageEnemy(o, C.back * dm, { src: 'dagger' }); } });
+        withCR60(ctx, () => { for (const o of hit) { if (!EP111('enickB', o.x, o.y, { e: o, rot: Math.atan2(m.y - ty, m.x - tx) })) cut60(o, '#dfe6ee'); damageEnemy(o, C.back * dm, { src: 'dagger' }); } });
         S60().droneBack = (S60().droneBack || 0) + hit.length; m.dr = null; } });
       S60().drone = (S60().drone || 0) + 1; } });
   },
   arrow(m, S, now) {                                                                  // 쇠뇌 포대: 굵은 쇠살이 일직선 위 적을 꿰뚫음 (우선 조준)
-    const C = E65C.bow; if (m.cd > 0) return; const range = C.range * S.area, e = prio65(m.x, m.y, range); if (!e) { m.cd = 0.25; return; }
+    const C = E65C.bow; if (m.cd > 0) return; const range = C.range * S.area, e = prio65(m.x, m.y, range, 1); if (!e) { m.cd = 0.25; return; }
     m.cd = C.cd * ec65(m.w, S); m.a = Math.atan2(e.y - m.y, e.x - m.x); m.fireT = now;
     const dm = C.dmg * ek65(m.w, S) * vol65(m);
     withCR60(roll60(m.w), () => { for (let i = 0; i < S.n; i++) shoot({ kind: 'arrow', x: m.x, y: m.y - 6, ang: m.a + (i - (S.n - 1) / 2) * 0.1, sp: C.sp, r: C.w / 2, dmg: dm, pierce: 999, life: range * 1.3 / C.sp, color: '#c9cdd2', src: 'arrow', e65: 1, bolt65: 1 }); });
@@ -212,7 +219,7 @@ const MACT65 = {
   fireball(m, S, now, dt) {                                                           // 용광로: 쇳물 덩이를 던져 터뜨림, 달궈진 몸통에 붙은 적은 데임
     const C = E65C.furn;
     m.bt = (m.bt || 0) - dt; if (m.bt <= 0) { m.bt = C.tick; const d = C.body * ek65(m.w, S); let n = 0; gridQuery(m.x, m.y, C.bodyR, o => { damageEnemy(o, d, { src: 'fireball' }); n++; }); if (n) S60().furnBody = (S60().furnBody || 0) + n; }   // 몸통 열기 (치명타 없음)
-    if (m.cd > 0) return; const e = cover65(m.x, m.y, C.range * S.area); if (!e) { m.cd = 0.25; return; }
+    if (m.cd > 0) return; const e = cover65v(m.x, m.y, C.range * S.area); if (!e) { m.cd = 0.25; return; }
     m.cd = C.cd * ec65(m.w, S); m.fireT = now;
     Eg().lobs.push({ x0: m.x, y0: m.y - 10, x: e.x, y: e.y, t: 0, fly: C.fly, R: C.R * S.area, d: C.dmg * ek65(m.w, S) * vol65(m), src: 'fireball', melt: 1, cr: roll60(m.w) });
     S60().furn = (S60().furn || 0) + 1;
@@ -221,7 +228,7 @@ const MACT65 = {
     const C = E65C.torch;
     if (m.wait > 0) { m.wait -= dt; return; }
     if (m.tg && (m.tg.dead || dist2(m.tg.x, m.tg.y, m.x, m.y) > (C.range * S.area + m.tg.r) ** 2)) { if (m.tg.dead) m.wait = C.wait; m.tg = null; m.link = 0; if (m.wait > 0) return; }
-    if (!m.tg) { m.tg = cover65(m.x, m.y, C.range * S.area); m.link = 0; if (!m.tg) return; }
+    if (!m.tg) { m.tg = cover65v(m.x, m.y, C.range * S.area); m.link = 0; if (!m.tg) return; }
     m.link += dt * mSpd65(m); m.a = Math.atan2(m.tg.y - m.y, m.tg.x - m.x);
     if (m.cd > 0) return; m.cd = C.tick * ec65(m.w, S); m.fireT = now;
     const k = Math.min(C.max, 1 + C.up * Math.floor(m.link)); withCR60(roll60(m.w), () => damageEnemy(m.tg, C.dmg * ek65(m.w, S) * k * vol65(m), { src: 'lamp' }));
@@ -229,22 +236,22 @@ const MACT65 = {
   },
   bell(m, S, now) {                                                                   // 경보종: 망치가 종을 치면 배선을 타고 가까운 기계 두 대에서도 울림
     const C = E65C.alarm; if (m.cd > 0) return; const R = C.R * S.area;
-    if (!nearestEnemy(m.x, m.y, R)) { m.cd = 0.25; return; }
+    if (!nearV60(m.x, m.y, R)) { m.cd = 0.25; return; }
     m.cd = C.cd * ec65(m.w, S); m.fireT = now;
     const d = FREF60.bell * ek65(m.w, S) * vol65(m), ctx = roll60(m.w), E = Eg();
     withCR60(ctx, () => gridQuery(m.x, m.y, R, e => { damageEnemy(e, d, { src: 'bell' }); if (!e.dead) stun60(e, C.stun); }));
-    E.booms.push({ x: m.x, y: m.y, R, t: 0, dur: 0.35, ring: 1 });
+    E.booms.push({ x: m.x, y: m.y, R, t: 0, dur: 0.35, ring: 1, p: EP111('ebell', m.x, m.y, { s: R / 112 }) });
     const os = E.mach.filter(o => o !== m && !o.dead).sort((a, b) => dist2(a.x, a.y, m.x, m.y) - dist2(b.x, b.y, m.x, m.y)).slice(0, C.n);
-    for (const o of os) { E.links.push({ x: m.x, y: m.y, tx: o.x, ty: o.y, t: 0, dur: C.late, wire: 1 });
-      G.later.push({ t: C.late, f: () => { if (G.result || o.dead) return; const r = C.wR * S.area; withCR60(ctx, () => gridQuery(o.x, o.y, r, e => { damageEnemy(e, d * C.wK, { src: 'bell' }); if (!e.dead) stun60(e, C.stun); })); E.booms.push({ x: o.x, y: o.y, R: r, t: 0, dur: 0.3, ring: 1 }); S60().alarmEcho = (S60().alarmEcho || 0) + 1; } }); }
+    for (const o of os) { E.links.push({ x: m.x, y: m.y, tx: o.x, ty: o.y, t: 0, dur: C.late, wire: 1, p: EP111('ewireS', m.x, m.y, { rot: Math.atan2(o.y - m.y, o.x - m.x), sx: Math.hypot(o.x - m.x, o.y - m.y) / 160, sy: ES111 }) });
+      G.later.push({ t: C.late, f: () => { if (G.result || o.dead) return; const r = C.wR * S.area; withCR60(ctx, () => gridQuery(o.x, o.y, r, e => { damageEnemy(e, d * C.wK, { src: 'bell' }); if (!e.dead) stun60(e, C.stun); })); E.booms.push({ x: o.x, y: o.y, R: r, t: 0, dur: 0.3, ring: 1, p: EP111('ebellE', o.x, o.y, { s: r / 72 }) }); S60().alarmEcho = (S60().alarmEcho || 0) + 1; } }); }
     S60().alarm = (S60().alarm || 0) + 1;
   },
   thorn(m, S, now) {                                                                  // 철조망 발사기: 가시철사 다발로 적과 곁의 적 다리를 휘감아 묶음
-    const C = E65C.wire; if (m.cd > 0) return; const tg = cover65(m.x, m.y, C.range * S.area); if (!tg) { m.cd = 0.25; return; }
+    const C = E65C.wire; if (m.cd > 0) return; const tg = cover65v(m.x, m.y, C.range * S.area); if (!tg) { m.cd = 0.25; return; }
     m.cd = C.cd * ec65(m.w, S); m.a = Math.atan2(tg.y - m.y, tg.x - m.x); m.fireT = now;
     const L = [tg].concat(nearN60(tg.x, tg.y, C.near * S.area, C.more + 1).filter(o => o !== tg).slice(0, C.more)), d = C.dmg * ek65(m.w, S) * vol65(m), F = F60();
-    withCR60(roll60(m.w), () => { for (const e of L) { damageEnemy(e, d, { src: 'thorn' }); if (e.dead) continue; root60(e, C.root); if (F.vines.length < 40) F.vines.push({ x: e.x, y: e.y, R: e.r, e, t: 0, dur: C.root + 0.15, col: '#9aa0a8', s: rand(7) }); } });
-    Eg().links.push({ x: m.x, y: m.y - 4, tx: tg.x, ty: tg.y, t: 0, dur: 0.18, wire: 1 });
+    withCR60(roll60(m.w), () => { for (const e of L) { damageEnemy(e, d, { src: 'thorn' }); if (e.dead) continue; root60(e, C.root); if (!EP111('ebind', e.x, e.y, { e, s: e.r / 10 }) && F.vines.length < 40) F.vines.push({ x: e.x, y: e.y, R: e.r, e, t: 0, dur: C.root + 0.15, col: '#9aa0a8', s: rand(7) }); } });
+    Eg().links.push({ x: m.x, y: m.y - 4, tx: tg.x, ty: tg.y, t: 0, dur: 0.18, wire: 1, p: EP111('ewireB', m.x, m.y - 4, { rot: m.a, sx: Math.hypot(tg.x - m.x, tg.y - m.y + 4) / 160, sy: ES111 }) });
     S60().wire = (S60().wire || 0) + L.length;
   },
 };
@@ -266,7 +273,7 @@ function machTick65(dt) {
   for (const o of E.lobs) {                                                           // 곡사 포탄·쇳물 덩이
     o.t += dt; if (o.t < o.fly) continue; o.dead = true;
     withCR60(o.cr, () => gridQuery(o.x, o.y, o.R, e => damageEnemy(e, o.d, { src: o.src, kb: o.big ? 120 : 0, fx: o.x, fy: o.y })));
-    E.booms.push({ x: o.x, y: o.y, R: o.R, t: 0, dur: 0.35, fire: o.melt ? 1 : 0, big: o.big || 0 }); if (o.big) shake(2, 0.12);
+    E.booms.push({ x: o.x, y: o.y, R: o.R, t: 0, dur: 0.35, fire: o.melt ? 1 : 0, big: o.big || 0, p: o.melt ? EP111('emelt', o.x, o.y, { s: o.R / 28 }) : EP111('emortar', o.x, o.y, { s: o.R / 64 }) }); if (o.big) shake(2, 0.12);
   }
   E.lobs = E.lobs.filter(o => !o.dead);
 }
@@ -338,7 +345,7 @@ function fenceTick65(dt) {
     if (e.dead) continue; const inside = inArea65(e.x, e.y);
     if (e.in65 === false && inside && now - (e.sh65 || -9) >= C.once) {
       e.sh65 = now; damageEnemy(e, d, { src: 'fence65' }); if (!e.dead) stun60(e, C.stun);
-      if (E.sparks.length < 40) E.sparks.push({ x: e.x, y: e.y, t: 0, dur: 0.3 }); const S6 = S60(); S6.fence = (S6.fence || 0) + 1;
+      if (E.sparks.length < 40) E.sparks.push({ x: e.x, y: e.y, t: 0, dur: 0.3, p: EP111('ezap', e.x, e.y, { s: e.r / 12 }) }); const S6 = S60(); S6.fence = (S6.fence || 0) + 1;
     }
     e.in65 = inside;
   }
@@ -347,15 +354,15 @@ function fenceTick65(dt) {
 /* ---------- 궁극기 ---------- */
 function ultRush65(p) {                                                               // 긴급 증설: 포탑 3대 낙하 설치 (상한 초과·20초 뒤 분해) + 모든 기계 수리
   const C = E65C.rush, E = Eg(), b = baseW(); if (!b) return 1;
-  for (const m of E.mach) m.hp = m.mhp;
+  for (const m of E.mach) { m.hp = m.mhp; EP111('erepair', m.x, m.y, { s: (m.r + 4) / 16 }); }
   for (let i = 0; i < C.n; i++) { const a = -Math.PI / 2 + (i - 1) * 1.1, x = p.x + Math.cos(a) * C.dist, y = p.y + Math.sin(a) * C.dist, at = { x, y };
-    E.links.push({ x, y: y - 120, tx: x, ty: y, t: 0, dur: 0.3, drop: 1 });
-    uLater(0.3, () => { if (G.result) return; place65('turret', b, { at, tmp: C.life }); gridQuery(x, y, C.R, e => damageEnemy(e, ref65() * C.k, { src: 'ult', kb: 160, fx: x, fy: y })); E.booms.push({ x, y, R: C.R, t: 0, dur: 0.3, big: 1 }); shake(2, 0.1); }); }
+    E.links.push({ x, y: y - 120, tx: x, ty: y, t: 0, dur: 0.3, drop: 1, p: PFX72.on('edrop') ? 1 : 0 });
+    uLater(0.3, () => { if (G.result) return; place65('turret', b, { at, tmp: C.life }); gridQuery(x, y, C.R, e => damageEnemy(e, ref65() * C.k, { src: 'ult', kb: 160, fx: x, fy: y })); E.booms.push({ x, y, R: C.R, t: 0, dur: 0.3, big: 1, p: EP111('edrop', x, y, { s: C.R / 32 }) }); shake(2, 0.1); }); }
   S60().rush = (S60().rush || 0) + 1;
   return 1.2;
 }
 function ultCmd65(p) {                                                                // 총지휘: 신호탄, 8초 지휘 효과가 영역 안 모든 기계로 + 시작 순간 일제 사격 1회 피해 2배
-  const E = Eg(), C = E65C.cmd; E.cmdT = C.dur; E.flare = { x: p.x, y: p.y, t: 0 };
+  const E = Eg(), C = E65C.cmd; E.cmdT = C.dur; E.flare = { x: p.x, y: p.y, t: 0, p: EP111('eflare', p.x, p.y, {}) };
   let n = 0; for (const m of E.mach) if (inArea65(m.x, m.y)) { m.cd = 0; m.vol = C.vol; n++; }
   S60().cmdUlt = (S60().cmdUlt || 0) + 1; S60().cmdVol = (S60().cmdVol || 0) + n;
   return C.dur;
@@ -363,7 +370,7 @@ function ultCmd65(p) {                                                          
 function ultCannon65(p) {                                                             // 결전 병기: 영역 한가운데 거대 포 조립 → 대형 포탄 3발 직선
   const E = Eg(), C = E65C.cannon, L = eReal65(); let x = p.x, y = p.y;
   if (L.length) { x = 0; y = 0; for (const m of L) { x += m.x; y += m.y; } x /= L.length; y /= L.length; }
-  E.cannon = { x, y, t: 0, shot: 0, a: -Math.PI / 2, end: C.build + C.gap * (C.n - 1) + 0.8, shells: [] };
+  E.cannon = { x, y, t: 0, shot: 0, a: -Math.PI / 2, end: C.build + C.gap * (C.n - 1) + 0.8, shells: [], p: EP111('easm', x, y, {}) };
   S60().cannon = (S60().cannon || 0) + 1;
   return E.cannon.end;
 }
@@ -371,12 +378,12 @@ function cannonTick65(dt) {
   const E = Eg(), K = E.cannon; if (!K) return;
   const C = E65C.cannon; K.t += dt;
   const tg = nearestEnemy(K.x, K.y, C.range); if (tg) K.a = Math.atan2(tg.y - K.y, tg.x - K.x);
-  while (K.shot < C.n && K.t >= C.build + K.shot * C.gap) { K.shot++; K.recoil = G.time; K.shells.push({ x: K.x + Math.cos(K.a) * 20, y: K.y + Math.sin(K.a) * 20, a: K.a, d: 0 }); shake(2.5, 0.12); }
+  while (K.shot < C.n && K.t >= C.build + K.shot * C.gap) { K.shot++; K.recoil = G.time; EP111('emzB', K.x + Math.cos(K.a) * 30, K.y + Math.sin(K.a) * 30, { rot: K.a }); K.shells.push({ x: K.x + Math.cos(K.a) * 20, y: K.y + Math.sin(K.a) * 20, a: K.a, d: 0 }); shake(2.5, 0.12); }
   for (const s of K.shells) {
     if (s.dead) continue; const st = C.sp * dt; s.x += Math.cos(s.a) * st; s.y += Math.sin(s.a) * st; s.d += st;
     let hit = null; gridQuery(s.x, s.y, 10, e => { if (!hit && !e.dead) hit = e; });
     if (hit || s.d >= C.range) { s.dead = true; const R = C.R; gridQuery(s.x, s.y, R, e => damageEnemy(e, ref65() * C.k, { src: 'ult', kb: C.kb, fx: s.x, fy: s.y }));
-      E.booms.push({ x: s.x, y: s.y, R, t: 0, dur: 0.45, big: 1 }); shake(4, 0.2); S60().cannonHit = (S60().cannonHit || 0) + 1; }
+      E.booms.push({ x: s.x, y: s.y, R, t: 0, dur: 0.45, big: 1, p: EP111('eblast', s.x, s.y, { s: R / 88 }) }); shake(4, 0.2); S60().cannonHit = (S60().cannonHit || 0) + 1; }
   }
   if (K.t >= K.end && K.shells.every(s => s.dead)) E.cannon = null;
 }
@@ -417,13 +424,16 @@ Object.assign(HERO60.engineer, {
   wak: { A: { nm: '회전 기관포', ds: '같은 적을 계속 쏘면 발사 간격 0.8 → 최저 0.3초' }, B: { nm: '박격포', ds: '4번째 발사마다 가장 큰 무리에 곡사 포탄 (반경 80·250%)' } },
   stat(w) { return { dmg: E65C.out.k }; },
   fire: () => 'tick',                                                                 // 전용 무기 칸은 기본 포탑 종류만 정함, 공격은 설치된 포탑이 함
-  onPick() { G.e65 = null; Eg(); SRC_NM.turret = '포탑'; SRC_NM.fence65 = '전기 울타리'; },
+  onPick() { G.e65 = null; Eg(); SRC_NM.turret = '포탑'; SRC_NM.fence65 = '전기 울타리'; PFX72.want(E111KEYS); },
+  onHit(e, o) { if (o && o.src === 'arrow' && !e.dead && Eg().mach.some(m => m.type === 'arrow') && !(e.pc111 > G.time)) { e.pc111 = G.time + 0.15; EP111('epierce', e.x, e.y, { e, rot: Math.atan2(e.y - (o.fy ?? G.p.y), e.x - (o.fx ?? G.p.x)) }); } },   // 0.80 쇠뇌 쇠살 관통
   ultFn(k) { return k === 'A' ? ultCmd65 : k === 'B' ? ultCannon65 : ultRush65; },
   tick(dt) {
     const E = Eg();
     markTick65(); buildTick65(dt); machTick65(dt); areaTick65(dt); fenceTick65(dt); cannonTick65(dt);
     if (E.flare) { E.flare.t += dt; if (E.flare.t > 1.2) E.flare = null; }
     for (const k of ['booms', 'links', 'sparks']) { const L = E[k]; for (const o of L) o.t += dt; E[k] = L.filter(o => o.t < o.dur); }
+    PFX72.tick(dt);
+    const so = PFX72.on('esh'); E.prj = []; for (const pr of G.proj) if (pr.e65 && !pr.dead) { E.prj.push(pr); pr.hide72 = so ? 1 : 0; }   // 0.80 포탑 총알·포탄·쇠살 = 이펙트로 그림
     const S6 = S60(); S6.mMax = Math.max(S6.mMax || 0, eReal65().length);
     if (!G.p.moving) S6.stillT = (S6.stillT || 0) + dt; else S6.moveT = (S6.moveT || 0) + dt;
   },
@@ -432,6 +442,8 @@ Object.assign(HERO60.engineer, {
   dials() { const E = Eg(), need = E.chain ? E65C.build.next : E65C.build.first; return [{ ic: '설', col: ECOL().c1, k: Math.max(0, Math.min(1, E.bt / need)) }]; },
   draw: drawE65,
 });
+/* 0.80 바닥 층: 용광로 열기·임시 기계 경고 띠 (적·캐릭터 아래) */
+PFX72.unders.push(c => { if (!isE65() || !G.e65) return; for (const m of G.e65.mach) { if (m.dead || !visXY111(m.x, m.y)) continue; if (m.type === 'fireball') PFX72.at(c, 'eheat', m.x, m.y, G.time + m.hx * 0.01, { s: E65C.furn.bodyR / 32 }); if (m.tmp) PFX72.at(c, 'etemp', m.x, m.y, G.time, { s: (m.r + 4) / 17 }); } });
 /* 멈춤·자리 인물 경험치 보조 (가안): 서 있는 동안 흡수 범위 +60% */
 const _pickRE65 = pickR;
 pickR = function () { const r = _pickRE65.apply(this, arguments); return isE65() && !G.p.moving ? r * (1 + E65C.xp.still) : r; };
@@ -524,10 +536,11 @@ function mBody65(c, m, H, alpha) {                                              
   } else if (m.type === 'fireball') {                                                 // 용광로: 달궈진 몸통 + 화구 + 아지랑이
     c.fillStyle = '#4a3a34'; c.fillRect(x - 9, y - 14, 18, 16); c.strokeRect(x - 9, y - 14, 18, 16);
     c.fillStyle = '#ff7a2a'; c.globalAlpha = alpha * (0.7 + Math.sin(G.time * 8) * 0.2); c.fillRect(x - 5, y - 9, 10, 6);
-    c.globalAlpha = alpha * 0.2; c.fillStyle = '#ff9a4a'; c.beginPath(); c.arc(x, y - 4, E65C.furn.bodyR, 0, tau); c.fill();
+    if (m.fake || !PFX72.on('eheat')) { c.globalAlpha = alpha * 0.2; c.fillStyle = '#ff9a4a'; c.beginPath(); c.arc(x, y - 4, E65C.furn.bodyR, 0, tau); c.fill(); }
   } else if (m.type === 'lamp') {                                                     // 용접 토치: 집게 팔 + 파란 불꽃
     c.fillStyle = '#5a6068'; c.fillRect(x - 6, y - 8, 12, 10); c.strokeRect(x - 6, y - 8, 12, 10); c.strokeStyle = '#3a3f45'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x + Math.cos(m.a) * 10, y - 8 + Math.sin(m.a) * 10); c.stroke();
-    if (m.tg && !m.tg.dead) { const hx = x + Math.cos(m.a) * 10, hy = y - 8 + Math.sin(m.a) * 10, k = Math.min(1, (m.link || 0) / 4);
+    if (m.tg && !m.tg.dead && !m.fake && PFX72.at(c, 'etorch' + Math.min(3, Math.floor(m.link || 0)), x + Math.cos(m.a) * 10, y - 8 + Math.sin(m.a) * 10, G.time, { rot: Math.atan2(m.tg.y - (y - 8 + Math.sin(m.a) * 10), m.tg.x - (x + Math.cos(m.a) * 10)), sx: Math.hypot(m.tg.x - x - Math.cos(m.a) * 10, m.tg.y - y + 8 - Math.sin(m.a) * 10) / 100, sy: ES111, a: alpha })) { /* 0.80 용접 불꽃 줄기 */ }
+    else if (m.tg && !m.tg.dead) { const hx = x + Math.cos(m.a) * 10, hy = y - 8 + Math.sin(m.a) * 10, k = Math.min(1, (m.link || 0) / 4);
       c.globalAlpha = alpha * 0.9; c.strokeStyle = '#7fc8ff'; c.lineWidth = 2 + k * 2; c.beginPath(); c.moveTo(hx, hy); for (let i = 1; i <= 6; i++) { const u = i / 6; c.lineTo(hx + (m.tg.x - hx) * u + rand(-2, 2), hy + (m.tg.y - hy) * u + rand(-2, 2)); } c.stroke();
       c.globalAlpha = alpha * (0.4 + k * 0.4); c.fillStyle = k > 0.6 ? '#ffb070' : '#bfe6ff'; c.beginPath(); c.arc(m.tg.x, m.tg.y, m.tg.r * 0.6, 0, tau); c.fill(); }
   } else if (m.type === 'bell') {                                                     // 경보종: 종탑 + 종 + 망치
@@ -557,18 +570,19 @@ function drawE65(c) {
     let al = m.tmp ? 0.75 : 1; if (E.mark && E.mark.m === m) al = 0.45; if (blink) al *= 0.5;
     if (m.tmp && m.tmp - m.t < 2 && Math.floor(now * 8) % 2) al *= 0.5;
     mBody65(c, m, H, al);
-    if (m.tmp) { c.globalAlpha = 0.7; c.strokeStyle = '#ffd23f'; c.lineWidth = 1; c.setLineDash([2, 3]); c.beginPath(); c.arc(m.x, m.y, m.r + 4, 0, tau); c.stroke(); c.setLineDash([]); }   // 임시 기계 표시
+    if (m.tmp && !PFX72.on('etemp')) { c.globalAlpha = 0.7; c.strokeStyle = '#ffd23f'; c.lineWidth = 1; c.setLineDash([2, 3]); c.beginPath(); c.arc(m.x, m.y, m.r + 4, 0, tau); c.stroke(); c.setLineDash([]); }   // 임시 기계 표시
     if (m.hp < m.mhp) { c.globalAlpha = 0.9; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(m.x - 10, m.y - m.r - 9, 20, 3); c.fillStyle = m.hp / m.mhp > 0.4 ? '#8fd46a' : '#ff6a5a'; c.fillRect(m.x - 10, m.y - m.r - 9, 20 * Math.max(0, m.hp / m.mhp), 3); }
     if (m.hitT && now - m.hitT < 0.1) { c.globalAlpha = 0.5; c.fillStyle = '#fff'; c.beginPath(); c.arc(m.x, m.y - 2, m.r, 0, tau); c.fill(); }
-    if (p.job2 === 'A' && (dist2(m.x, m.y, p.x, p.y) < E65C.cmd.R ** 2 || E.cmdT > 0)) { c.globalAlpha = 0.5 + 0.5 * (Math.floor(now * (E.cmdT > 0 ? 6 : 2)) % 2); c.fillStyle = E.cmdT > 0 ? '#ff5a3a' : '#ffd23f'; c.beginPath(); c.arc(m.x + m.r * 0.6, m.y - m.r - 2, 1.8, 0, tau); c.fill(); }   // 지휘 경고등
+    if (p.job2 === 'A' && (dist2(m.x, m.y, p.x, p.y) < E65C.cmd.R ** 2 || E.cmdT > 0) && PFX72.at(c, E.cmdT > 0 ? 'ebeaconC' : 'ebeacon', m.x + m.r * 0.6, m.y - m.r - 2, now + m.hx * 0.01, { s: 0.6 })) { /* 0.80 지휘 경고등 */ }
+    else if (p.job2 === 'A' && (dist2(m.x, m.y, p.x, p.y) < E65C.cmd.R ** 2 || E.cmdT > 0)) { c.globalAlpha = 0.5 + 0.5 * (Math.floor(now * (E.cmdT > 0 ? 6 : 2)) % 2); c.fillStyle = E.cmdT > 0 ? '#ff5a3a' : '#ffd23f'; c.beginPath(); c.arc(m.x + m.r * 0.6, m.y - m.r - 2, 1.8, 0, tau); c.fill(); }   // 지휘 경고등
     if (m.type === 'dagger' && m.dr) { const o = m.dr, go = o.go || 0.1, k = o.back ? 1 - Math.min(1, (now - o.back) / go) : Math.min(1, (o.t || 0) / go), tx = o.back ? o.x : (o.e.dead ? o.x : o.e.x), ty = o.back ? o.y : (o.e.dead ? o.y : o.e.y);
-      const dx = m.x + (tx - m.x) * k, dy = m.y - 9 + (ty - m.y + 9) * k; c.globalAlpha = 0.95; c.fillStyle = '#c8cdd2'; c.beginPath(); c.ellipse(dx, dy, 6, 2.5, 0, 0, tau); c.fill(); c.strokeStyle = '#eef2f6'; c.lineWidth = 1; c.beginPath(); c.moveTo(dx - 7, dy); c.lineTo(dx + 7, dy); c.stroke(); }
+      const dx = m.x + (tx - m.x) * k, dy = m.y - 9 + (ty - m.y + 9) * k; PFX72.at(c, 'edash', dx, dy, now, { dir: o.back ? Math.atan2(m.y - ty, m.x - tx) : Math.atan2(ty - m.y, tx - m.x), s: ES111 }); c.globalAlpha = 0.95; c.fillStyle = '#c8cdd2'; c.beginPath(); c.ellipse(dx, dy, 6, 2.5, 0, 0, tau); c.fill(); c.strokeStyle = '#eef2f6'; c.lineWidth = 1; c.beginPath(); c.moveTo(dx - 7, dy); c.lineTo(dx + 7, dy); c.stroke(); }
   }
   if (E.mark) { const m = E.mark.m; c.globalAlpha = 0.95; c.strokeStyle = '#ff3a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(m.x - 7, m.y - 9); c.lineTo(m.x + 7, m.y + 5); c.moveTo(m.x + 7, m.y - 9); c.lineTo(m.x - 7, m.y + 5); c.stroke(); }
   if (out) { const k = E.outT / E65C.area.out; c.globalAlpha = 0.9; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(p.x - 18, p.y - 34, 36, 4); c.fillStyle = '#ff6a3a'; c.fillRect(p.x - 18, p.y - 34, 36 * k, 4); }   // 무너짐 게이지
   const nx = E.next;                                                                  // 설치 미리보기 + 진행 바 + '용광로 0/1'
   if (nx && !E.mark && !(real.length && !inArea65(p.x, p.y))) {
-    const q = spot65(nx.type), need = E.chain ? E65C.build.next : E65C.build.first, k = Math.min(1, E.bt / need), fake = { type: nx.type, w: nx.w, x: q.x, y: q.y, r: MACH65[nx.type].r, a: -Math.PI / 2 };
+    const q = spot65(nx.type), need = E.chain ? E65C.build.next : E65C.build.first, k = Math.min(1, E.bt / need), fake = { fake: 1, type: nx.type, w: nx.w, x: q.x, y: q.y, r: MACH65[nx.type].r, a: -Math.PI / 2 };
     c.save(); c.translate(0, (1 - k) * 6 * (k > 0 ? 1 : 0)); mBody65(c, fake, H, 0.22 + k * 0.4); c.restore();
     if (!p.moving) { c.globalAlpha = 0.9; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(q.x - 14, q.y - 22, 28, 3); c.fillStyle = H.c3; c.fillRect(q.x - 14, q.y - 22, 28 * k, 3);
       c.fillStyle = '#f2ecdc'; c.font = '700 7px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(`${MACH65[nx.type].nm} ${eCount65(nx.type)}/${eCap65(nx.type)}`, q.x, q.y - 24);
@@ -576,23 +590,29 @@ function drawE65(c) {
   }
   for (const o of E.lobs) { const k = Math.min(1, o.t / o.fly), x = o.x0 + (o.x - o.x0) * k, y = o.y0 + (o.y - o.y0) * k - Math.sin(k * Math.PI) * (o.big ? 70 : 40);   // 곡사 포탄·쇳물 덩이 (포물선)
     c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); c.ellipse(o.x, o.y, o.R * 0.3 * k + 2, o.R * 0.12 * k + 1, 0, 0, tau); c.fill();
+    const dy1 = (o.y - o.y0) / o.fly - Math.cos(k * Math.PI) * Math.PI / o.fly * (o.big ? 70 : 40), dx1 = (o.x - o.x0) / o.fly;   // 0.80 포물선 접선 방향
+    if (PFX72.at(c, o.melt ? 'eshM' : 'eshS', x, y, o.t, { dir: Math.atan2(dy1, dx1), s: ES111 * (o.big ? 1.3 : 1) })) continue;
     c.globalAlpha = 1; c.fillStyle = o.melt ? '#ff8a2a' : '#3a3f45'; c.beginPath(); c.arc(x, y, o.big ? 6 : 4.5, 0, tau); c.fill(); if (o.melt) { c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x - 1, y - 1, 2, 0, tau); c.fill(); } }
-  for (const o of E.links) { const k = o.t / o.dur;
+  for (const o of E.links) { const k = o.t / o.dur; if (o.p) continue;
     if (o.wire) { c.globalAlpha = 0.8 * (1 - k); c.strokeStyle = '#ffd23f'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + (o.tx - o.x) * Math.min(1, k * 1.4), o.y + (o.ty - o.y) * Math.min(1, k * 1.4)); c.stroke(); continue; }
     if (o.drop) { c.globalAlpha = 0.9; c.fillStyle = '#5E6670'; c.beginPath(); c.arc(o.x, o.y + (o.ty - o.y) * k, 9, 0, tau); c.fill(); c.globalAlpha = 0.3; c.fillStyle = '#000'; c.beginPath(); c.ellipse(o.tx, o.ty, 6 + k * 6, 3 + k * 2, 0, 0, tau); c.fill(); } }
-  for (const o of E.booms) { const k = o.t / o.dur;
+  for (const o of E.booms) { const k = o.t / o.dur; if (o.p) continue;
     if (o.ring) { c.globalAlpha = 0.6 * (1 - k); c.strokeStyle = '#e8c35a'; c.lineWidth = 3; c.beginPath(); c.arc(o.x, o.y, o.R * (0.25 + 0.75 * k), 0, tau); c.stroke(); continue; }
     if (o.sw) { c.globalAlpha = 0.6 * (1 - k); c.strokeStyle = '#e6eaee'; c.lineWidth = 3; c.beginPath(); if (o.full) c.arc(o.x, o.y, o.R, 0, tau); else c.arc(o.x, o.y, o.R, o.a - 0.96, o.a + 0.96); c.stroke(); continue; }
     if (o.parts) { c.globalAlpha = 1 - k; c.fillStyle = '#8a8f96'; for (let i = 0; i < 5; i++) { const a = i * 1.26, d = o.R * k; c.fillRect(o.x + Math.cos(a) * d - 1.5, o.y + Math.sin(a) * d - 1.5, 3, 3); } continue; }
     c.globalAlpha = 0.65 * (1 - k); c.fillStyle = o.fire ? '#ff8a2a' : o.big ? '#ffcf7a' : H.c1; c.beginPath(); c.arc(o.x, o.y, o.R * (0.3 + 0.7 * Math.min(1, k * 2.5)), 0, tau); c.fill();
     if (o.big) { c.globalAlpha = 0.3 * (1 - k); c.fillStyle = '#8a8580'; c.beginPath(); c.arc(o.x, o.y - 6, o.R * 0.6 * (0.5 + k), 0, tau); c.fill(); }   // 포연
   }
-  for (const o of E.sparks) { const k = o.t / o.dur; c.globalAlpha = 1 - k; c.strokeStyle = '#bfe6ff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 4; i++) { const a = i * 1.57 + o.x; c.moveTo(o.x, o.y); c.lineTo(o.x + Math.cos(a) * 9 * (0.5 + k), o.y + Math.sin(a) * 9 * (0.5 + k)); } c.stroke(); }   // 감전 불꽃
-  if (E.flare) { const k = E.flare.t / 1.2; c.globalAlpha = 1 - k; c.fillStyle = '#ff5a3a'; c.beginPath(); c.arc(E.flare.x, E.flare.y - 20 - k * 90, 4, 0, tau); c.fill(); c.globalAlpha = 0.3 * (1 - k); c.beginPath(); c.arc(E.flare.x, E.flare.y - 20 - k * 90, 14, 0, tau); c.fill(); }   // 신호탄
+  for (const o of E.sparks) { const k = o.t / o.dur; if (o.p) continue; c.globalAlpha = 1 - k; c.strokeStyle = '#bfe6ff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 4; i++) { const a = i * 1.57 + o.x; c.moveTo(o.x, o.y); c.lineTo(o.x + Math.cos(a) * 9 * (0.5 + k), o.y + Math.sin(a) * 9 * (0.5 + k)); } c.stroke(); }   // 감전 불꽃
+  if (E.flare && !E.flare.p) { const k = E.flare.t / 1.2; c.globalAlpha = 1 - k; c.fillStyle = '#ff5a3a'; c.beginPath(); c.arc(E.flare.x, E.flare.y - 20 - k * 90, 4, 0, tau); c.fill(); c.globalAlpha = 0.3 * (1 - k); c.beginPath(); c.arc(E.flare.x, E.flare.y - 20 - k * 90, 14, 0, tau); c.fill(); }   // 신호탄
   if (E.cannon) { const K = E.cannon, bk = Math.min(1, K.t / E65C.cannon.build), rc = K.recoil && now - K.recoil < 0.15 ? 6 : 0;   // 결전 병기: 조립되는 거대 포 + 반동
+    if (K.p && K.t < E65C.cannon.build) { /* 0.80 조립 이펙트 중: 몸체는 조립 뒤부터 */ } else {
     c.globalAlpha = 0.4 + 0.6 * bk; c.fillStyle = '#4a5058'; c.beginPath(); c.arc(K.x, K.y, 18 * bk, 0, tau); c.fill(); c.strokeStyle = '#2a2e33'; c.lineWidth = 2; c.stroke();
     c.strokeStyle = '#3a3f45'; c.lineWidth = 10 * bk; c.beginPath(); c.moveTo(K.x, K.y); c.lineTo(K.x + Math.cos(K.a) * (30 - rc) * bk, K.y + Math.sin(K.a) * (30 - rc) * bk); c.stroke();
-    c.fillStyle = '#ffd23f'; for (let i = 0; i < 4; i++) c.fillRect(K.x - 14 + i * 8, K.y + 12, 4, 2);
-    for (const s of K.shells) if (!s.dead) { c.globalAlpha = 1; c.fillStyle = '#2a2e33'; c.beginPath(); c.arc(s.x, s.y, 7, 0, tau); c.fill(); c.globalAlpha = 0.35; c.fillStyle = '#8a8580'; c.beginPath(); c.arc(s.x - Math.cos(s.a) * 12, s.y - Math.sin(s.a) * 12, 6, 0, tau); c.fill(); } }
+    c.fillStyle = '#ffd23f'; for (let i = 0; i < 4; i++) c.fillRect(K.x - 14 + i * 8, K.y + 12, 4, 2); }
+    for (const s of K.shells) if (!s.dead && !PFX72.at(c, 'eshB', s.x, s.y, s.d / E65C.cannon.sp, { dir: s.a, s: ES111 })) { c.globalAlpha = 1; c.fillStyle = '#2a2e33'; c.beginPath(); c.arc(s.x, s.y, 7, 0, tau); c.fill(); c.globalAlpha = 0.35; c.fillStyle = '#8a8580'; c.beginPath(); c.arc(s.x - Math.cos(s.a) * 12, s.y - Math.sin(s.a) * 12, 6, 0, tau); c.fill(); } }
+  if (PFX72.on('esh') && E.prj) for (const pr of E.prj) if (!pr.dead) PFX72.at(c, pr.bolt65 ? 'eshK' : pr.kind === 'shell' ? 'eshS' : 'esh', pr.x, pr.y, (pr.t || 0) + (pr.id || 0) * 0.05, { dir: Math.atan2(pr.vy, pr.vx), s: ES111 * (pr.kind === 'shell' ? 0.8 : 1) });   // 0.80 총알·포탄·쇠살
+  PFX72.draw(c);
+  if (PFX72.count() >= 3 && typeof markP72 === 'function') markP72(c, p);
   c.globalAlpha = 1;
 }

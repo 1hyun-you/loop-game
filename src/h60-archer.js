@@ -36,6 +36,10 @@ const Ag = () => G.a63 || (G.a63 = { still: 0, mov: 0, hunt: 0, gaze: 0, storm: 
   ar: [], perches: [], knives: [], booms: [], rings: [], lines: [], hawks: [] });
 const isA63 = () => G.p && G.p.job === 'archer' && HERO60.archer.impl;
 const ACOL = () => HERO60.archer;
+/* ★0.80 이펙트(회차 111): pixelfx(pfx72.js a* 키, 원본 dev/pfx/game/arc-*.js, 구성 dev/pfx/plan/archer.md) — 효과 1칸 ≈ 월드 1.25(AS), 구워지기 전 옛 도형, 연성 대상 화면 안 적만 */
+const A111KEYS = ['ashot0', 'ashot1', 'ashot2', 'ashot3', 'ashotS', 'ahit', 'ahitB', 'aflinch', 'afocus1', 'afocus2', 'afocus3', 'afan', 'avolley', 'agiant', 'aup', 'adrop', 'ahunt', 'agaze', 'astorm', 'amoon', 'aknife', 'astuck', 'aperch', 'aclaw', 'afire', 'arope', 'areel', 'abite', 'awhine', 'ahowl', 'alash', 'awrap'];
+const AS111 = 1.25, AP111 = (k, x, y, o) => PFX72.play(k, x, y, Object.assign({ s: AS111 }, o || {}));
+function focusLv111() { const b = stillBonus63(); if (!(b > 0)) return 0; const mx = G.p.job2 === 'A' ? A63C.eye.max : A63C.still.spd, r = b / mx; return r < 0.5 ? 1 : r < 0.999 ? 2 : 3; }
 const ak63 = (w, S) => fk60r(w, S);                              // 짝 무기 강화·보조 효과 배율
 const ac63 = (w, S) => S.cd / WEAPONS[w.id].base.cd;
 const own63 = w => !!(w && (w.base || w.fu));                                       // 인물 규칙 대상 (전용·연성)
@@ -75,7 +79,7 @@ function arrow63(o) {
   const A = Ag(); if (A.ar.length > 260) return null;
   const pr = Object.assign({ r: A63C.bow.r, pierce: 0, kind: 'arrow', col: ACOL().c3 }, o);
   pr.vx = Math.cos(pr.a) * pr.sp; pr.vy = Math.sin(pr.a) * pr.sp; pr.life = pr.L / pr.sp; pr.t = 0; pr.x0 = pr.x; pr.y0 = pr.y;
-  pr.hits = new Set(); pr.cr = CR60;                                                  // 발동 때 치명타 판정을 들고 감
+  pr.hits = new Set(); pr.cr = CR60; pr.fl111 = canShoot63() ? focusLv111() : 0;                                                  // 발동 때 치명타 판정을 들고 감
   A.ar.push(pr); return pr;
 }
 function arTick63(dt) {
@@ -85,7 +89,7 @@ function arTick63(dt) {
     pr.t += dt; pr.x += pr.vx * dt; pr.y += pr.vy * dt;
     if (!pr.noHit) gridQuery(pr.x, pr.y, pr.r + 30, e => {
       if (pr.dead || e.dead || pr.hits.has(e) || dist2(e.x, e.y, pr.x, pr.y) > (e.r + pr.r) ** 2) return;
-      pr.hits.add(e);
+      pr.hits.add(e); if (!pr.noHit) AP111(pr.kind === 'giant' ? 'ahitB' : 'ahit', e.x - pr.vx / pr.sp * e.r * 0.6, e.y - pr.vy / pr.sp * e.r * 0.6, { rot: Math.atan2(pr.vy, pr.vx) });   // 0.80 꽂힘
       if (pr.onHit) pr.onHit(e, pr); else damageEnemy(e, pr.dmg, { src: pr.src, cr60: pr.cr, kb: pr.kb, fx: pr.x - pr.vx * 0.05, fy: pr.y - pr.vy * 0.05 });
       if (pr.pass) pr.pass(e, pr);
       if (pr.hits.size > pr.pierce) { pr.dead = true; pr.hitEnd = true; }
@@ -104,13 +108,13 @@ function aBow63(w, S, hb) {
   const C = A63C, p = G.p, D = WEAPONS.arrow.base, range = D.range * S.area, tg = nearestEnemy(p.x, p.y, range); if (!tg) return false;
   const k = (w.an = (w.an || 0) + 1), A = Ag(), sil = !!w.aw;
   if (w.aw === 'A' && k % C.volley.every === 0) {                                     // 속사 연발: 1.5초 연달아 (초당 10발·각 50%·가장 가까운 적)
-    A.volley = { w, t: C.volley.dur, gap: 0, k: hb ? C.hit.k : 1 }; S60().volley = (S60().volley || 0) + 1;
+    A.volley = { w, t: C.volley.dur, gap: 0, k: hb ? C.hit.k : 1, p: AP111('avolley', p.x, p.y, { fol: 1, rot: a0Of63(tg), life: C.volley.dur }) }; S60().volley = (S60().volley || 0) + 1;
     return C.volley.dur;
   }
   if (w.aw === 'B' && k % C.giant.every === 0) {                                     // 거대 화살: 폭 30·화면 끝까지 관통·250%·밀쳐냄
     const L = Math.hypot(VIEW.w, VIEW.h), a0 = ang63(p.x, p.y, tg), fan = hb ? [-C.hit.fan, 0, C.hit.fan] : [0];
     for (const da of fan) arrow63({ x: p.x, y: p.y, a: a0 + da, sp: C.giant.sp, L, r: C.giant.w / 2, dmg: S.dmg * C.giant.k * (hb ? C.hit.k : 1), src: 'arrow', pierce: 999, kb: C.giant.kb, kind: 'giant', silver: 1 });
-    S60().giant = (S60().giant || 0) + 1; shake(2, 0.12);
+    AP111('agiant', p.x, p.y, { rot: a0, sx: L / 168, sy: AS111 }); S60().giant = (S60().giant || 0) + 1; shake(2, 0.12);
     return S.cd;
   }
   const dmg = S.dmg * (w.br === 'B' ? C.pierceB.dmg : 1) * (hb ? C.hit.k : 1), pierce = w.br === 'B' ? 999 : S.pierce;
@@ -121,16 +125,17 @@ function aBow63(w, S, hb) {
   };
   volley();
   if (w.br === 'A') for (let i = 1; i < C.rapidA.n; i++) G.later.push({ t: C.rapidA.gap * i, f: () => { if (!G.result && G.p.weapons.includes(w)) volley(); } });   // 연사: 같은 발동 = 같은 치명타 판정
-  if (hb) for (const da of [-1, 1]) fx({ kind: 'arc', a: a0Of63(tg) + da * C.hit.fan, arc: 0.2, r: 40, dur: 0.15, color: ACOL().c1 });
+  if (hb && !AP111('afan', p.x, p.y, { fol: 1, rot: a0Of63(tg) })) for (const da of [-1, 1]) fx({ kind: 'arc', a: a0Of63(tg) + da * C.hit.fan, arc: 0.2, r: 40, dur: 0.15, color: ACOL().c1 });
   return S.cd;
 }
 const a0Of63 = t => ang63(G.p.x, G.p.y, t);
 function volleyTick63(dt) {
   const A = Ag(), V = A.volley; if (!V) return;
-  V.t -= dt; if (V.t <= 0 || !G.p.weapons.includes(V.w)) { A.volley = null; return; }
+  V.t -= dt; if (V.t <= 0 || !G.p.weapons.includes(V.w)) { if (V.p) V.p.life = V.p.t; A.volley = null; return; }
   V.gap -= canShoot63() ? dt : dt / A63C.move.k;                                    // 0.69 이동 중에는 3배 느리게
   if (V.gap > 0) return; V.gap = 1 / A63C.volley.rate;
   const w = V.w, S = wStats(w), range = WEAPONS.arrow.base.range * S.area, t = nearestEnemy(G.p.x, G.p.y, range); if (!t) return;
+  if (V.p) V.p.rot = ang63(G.p.x, G.p.y, t);
   withCR60(roll60(w), () => arrow63({ x: G.p.x, y: G.p.y, a: ang63(G.p.x, G.p.y, t) + rand(-0.04, 0.04), sp: A63C.bow.sp * 1.15, L: range, dmg: S.dmg * A63C.volley.k * V.k, src: 'arrow', pierce: S.pierce, silver: 1, kind: 'quick' }));   // 연달아 쏘는 1발 = 공격 1번
 }
 
@@ -142,25 +147,25 @@ function capStop63() {                                                          
 }
 function ultHunt63(p) {                                                             // 사냥 개시: 하늘로 쏜 화살이 화면 절반 범위에 쏟아짐 → 5초 이동 중에도 사격
   const C = A63C.hunt, A = Ag(); A.hunt = C.dur; S60().hunt = (S60().hunt || 0) + 1; capStop63();
-  A.lines.push({ x: p.x, y: p.y, up: 1, t: 0, dur: C.up });
+  A.lines.push({ x: p.x, y: p.y, up: 1, t: 0, dur: C.up, p: AP111('aup', p.x, p.y, { fol: 1 }) }); A.huntP = AP111('ahunt', p.x, p.y, { fol: 1, life: C.dur });
   uLater(C.up, () => { const R = VIEW.w * C.R, d = ref63() * C.k, x = G.p.x, y = G.p.y, ts = [];
     gridQuery(x, y, R, e => { if (!e.dead) ts.push(e); });
     for (let i = 0; i < C.n; i++) {
       const e = ts.length && i < C.n * 0.7 ? ts[i % ts.length] : null, a = rand(Math.PI * 2), rr = Math.sqrt(Math.random()) * R;
       const tx = e ? e.x + rand(-10, 10) : x + Math.cos(a) * rr, ty = e ? e.y + rand(-10, 10) : y + Math.sin(a) * rr;
-      uLater(C.rain * i / C.n, () => { gridQuery(tx, ty, C.r, o => damageEnemy(o, d, { src: 'ult' })); Ag().booms.push({ x: tx, y: ty, R: C.r, t: 0, dur: 0.25, rain: 1 }); });
+      uLater(C.rain * i / C.n, () => { gridQuery(tx, ty, C.r, o => damageEnemy(o, d, { src: 'ult' })); Ag().booms.push({ x: tx, y: ty, R: C.r, t: 0, dur: 0.25, rain: 1, p: AP111('adrop', tx, ty, { s: C.r / 22 }) }); });
     }
-    fx({ kind: 'ring', x, y, r0: R * 0.9, r1: R, dur: 0.5, color: ACOL().c1 });
+    if (!PFX72.on('adrop')) fx({ kind: 'ring', x, y, r0: R * 0.9, r1: R, dur: 0.5, color: ACOL().c1 });
   });
   return C.dur;
 }
 function ultGaze63(p) {                                                             // 매의 시선: 4초 화면 전체 적 이동 -50% (수문장·마왕 -25%) + 정지 공속 즉시 최대
   const C = A63C.gaze, A = Ag(); A.gaze = C.dur; A.still = Math.max(A.still, A63C.eye.t1); S60().gaze = (S60().gaze || 0) + 1;
-  fx({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: VIEW.w * 0.6, dur: 0.6, color: ACOL().c3, follow: true });
+  if (!AP111('agaze', p.x, p.y, { fol: 1, s: VIEW.w / 280 })) fx({ kind: 'ring', x: p.x, y: p.y, r0: 20, r1: VIEW.w * 0.6, dur: 0.6, color: ACOL().c3, follow: true });
   return C.dur;
 }
 function ultStorm63(p) {                                                            // 화살 폭풍: 제자리에서 돌며 3초 사방 난사 → 4초 모든 발동 첫 발동 강화
-  const A = Ag(); A.storm = A63C.storm.dur; A.stormA = rand(Math.PI * 2); A.stormT = 0; S60().storm = (S60().storm || 0) + 1;
+  const A = Ag(); A.storm = A63C.storm.dur; A.stormA = rand(Math.PI * 2); A.stormT = 0; A.stormP = AP111('astorm', p.x, p.y, { fol: 1, life: A63C.storm.dur }); S60().storm = (S60().storm || 0) + 1;
   return A63C.storm.dur;
 }
 function stormTick63(dt) {
@@ -176,22 +181,22 @@ function stormTick63(dt) {
 /* ---------- 연성 7종 (짝 무기 + 장궁) · 7종 공통: 이동 중 간격 3배(매 횃대·미늘 줄화살은 서 있을 때만) + 정지 공속 ---------- */
 // 초승달촉 화살: 넓은 초승달 칼날을 촉으로 단 화살, 맞은 적에 큰 칼자국 + 칼날 폭 안 적 함께 베임 (첫 적에서 멈춤, 최대 3마리)
 function fMoon63(w, S) {
-  const C = A63C.moon, p = G.p, tg = nearestEnemy(p.x, p.y, C.range * S.area); if (!tg) return false;
+  const C = A63C.moon, p = G.p, tg = nearV60(p.x, p.y, C.range * S.area); if (!tg) return false;
   const d = FREF60.cleave * ak63(w, S) * HBK63, R = C.R * S.area;
   arrow63({ x: p.x, y: p.y, a: ang63(p.x, p.y, tg), sp: C.sp, L: C.range * S.area, r: 9, dmg: d, src: 'cleave', kind: 'moon',
     onHit: (e, pr) => { const L = [e].concat(nearN60(e.x, e.y, R + 14, C.n + 1).filter(o => o !== e)).slice(0, C.n);
       for (const o of L) { cut60(o, ACOL().c1); damageEnemy(o, pr.dmg, hitOpt63(pr)); }
-      Ag().booms.push({ x: e.x, y: e.y, R, a: Math.atan2(pr.vy, pr.vx), t: 0, dur: 0.25, moon: 1 }); S60().moonN = (S60().moonN || 0) + L.length; } });
+      Ag().booms.push({ x: e.x, y: e.y, R, a: Math.atan2(pr.vy, pr.vx), t: 0, dur: 0.25, moon: 1, p: AP111('amoon', e.x, e.y, { rot: Math.atan2(pr.vy, pr.vx) + Math.PI, s: R / 20 }) }); S60().moonN = (S60().moonN || 0) + L.length; } });
   return C.cd * ac63(w, S);
 }
 // 사냥칼 던지기: 가까이 온 적 2마리에게 허리의 사냥칼을 던져 그음 (회전하며 날아가 상처 선, 바닥에 꽂혔다 사라짐)
 function fKnife63(w, S) {
-  const C = A63C.knife, p = G.p, ts = nearN60(p.x, p.y, C.range * S.area, C.n); if (!ts.length) return false;
+  const C = A63C.knife, p = G.p, ts = nearNV60(p.x, p.y, C.range * S.area, C.n); if (!ts.length) return false;
   const d = FREF60.dagger * ak63(w, S) * HBK63;
   for (const e of ts) {
     const x0 = p.x, y0 = p.y, tt = Math.sqrt(dist2(x0, y0, e.x, e.y)) / C.sp, K = { x0, y0, x: e.x, y: e.y, t: 0, fly: tt, dur: 0.45 };
     Ag().knives.push(K);
-    G.later.push({ t: tt, f: () => { if (G.result) return; if (!e.dead) { K.x = e.x; K.y = e.y + e.r * 0.7; cut60(e, ACOL().c2); damageEnemy(e, d, { src: 'dagger', fx: x0, fy: y0 }); } } });
+    G.later.push({ t: tt, f: () => { if (G.result) return; if (!e.dead) { K.x = e.x; K.y = e.y + e.r * 0.7; if (AP111('astuck', K.x, e.y, { rot: Math.atan2(e.y - y0, e.x - x0) })) K.p = 1; else cut60(e, ACOL().c2); damageEnemy(e, d, { src: 'dagger', fx: x0, fy: y0 }); } } });
   }
   return C.cd * ac63(w, S);
 }
@@ -199,11 +204,11 @@ function fKnife63(w, S) {
 function fPerch63(w, S) {
   const C = A63C.perch, p = G.p, A = Ag(), mine = A.perches.filter(o => o.w === w);
   if (mine.length >= C.max) return 0.5;
-  if (!nearestEnemy(p.x, p.y, 420)) return false;
+  if (!nearV60(p.x, p.y, 420)) return false;
   let q = null; for (let k = 0; k < 8 && !q; k++) { const a = rand(Math.PI * 2), x = p.x + Math.cos(a) * 40, y = p.y + Math.sin(a) * 40; if (!A.perches.some(o => dist2(o.x, o.y, x, y) < 26 * 26)) q = { x, y }; }
   q = q || { x: p.x + rand(-34, 34), y: p.y + rand(-34, 34) };
   A.perches.push({ w, x: q.x, y: q.y, t: 0, atk: 0.4, hk: null }); S60().perch = (S60().perch || 0) + 1;
-  fx({ kind: 'ring', x: q.x, y: q.y, r0: 4, r1: 18, dur: 0.25, color: ACOL().c2 });
+  if (!AP111('aperch', q.x, q.y, {})) fx({ kind: 'ring', x: q.x, y: q.y, r0: 4, r1: 18, dur: 0.25, color: ACOL().c2 });
   return C.cd * ac63(w, S);
 }
 function perchTick63(dt) {
@@ -213,7 +218,7 @@ function perchTick63(dt) {
     const h = o.hk;
     if (h) {                                                                           // 매: 날아가 할퀴고 돌아옴
       h.t += dt; const e = h.e;
-      if (!h.hit && h.t >= C.fly) { h.hit = true; if (!e.dead) withCR60(h.cr, () => damageEnemy(e, h.d, { src: 'turret', fx: o.x, fy: o.y })); if (!e.dead) h.ex = e.x, h.ey = e.y; }
+      if (!h.hit && h.t >= C.fly) { h.hit = true; if (!e.dead) h.cl = AP111('aclaw', e.x, e.y - e.r * 0.3, { rot: Math.atan2(e.y - o.y, e.x - o.x) + Math.PI }); if (!e.dead) withCR60(h.cr, () => damageEnemy(e, h.d, { src: 'turret', fx: o.x, fy: o.y })); if (!e.dead) h.ex = e.x, h.ey = e.y; }
       if (!h.hit && !e.dead) { h.ex = e.x; h.ey = e.y; }
       if (h.t >= C.fly * 2) o.hk = null;
       continue;
@@ -229,24 +234,24 @@ function perchTick63(dt) {
 }
 // 불화살: 적이 가장 많이 몰린 곳 한가운데에 불화살을 꽂아 터뜨림 (곧게 날아가 바닥에 꽂힘 → 화염구 모양 불덩이 폭발, 불붙음 없음)
 function fFire63(w, S) {
-  const C = A63C.fire, p = G.p, range = C.range * S.area, L = []; gridQuery(p.x, p.y, range, e => { if (!e.dead) L.push(e); });
+  const C = A63C.fire, p = G.p, range = C.range * S.area, L = []; gridQuery(p.x, p.y, range, e => { if (!e.dead && vis60(e)) L.push(e); });
   if (!L.length) return false;
   let best = L[0], bn = -1;
   for (const e of L.length > 40 ? L.slice(0, 40) : L) { let n = 0; gridQuery(e.x, e.y, C.crowd, () => { n++; }); if (n > bn) { bn = n; best = e; } }
   const tx = best.x, ty = best.y, R = C.R * S.area, d = FREF60.fireball * ak63(w, S) * HBK63, Ld = Math.sqrt(dist2(p.x, p.y, tx, ty));
   arrow63({ x: p.x, y: p.y, a: Math.atan2(ty - p.y, tx - p.x), sp: C.sp, L: Ld, noHit: true, dmg: d, src: 'fireball', kind: 'fire',
-    onEnd: pr => { gridQuery(tx, ty, R, e => damageEnemy(e, d, { src: 'fireball', kb: 80, fx: tx, fy: ty })); Ag().booms.push({ x: tx, y: ty, R, t: 0, dur: 0.35, fire: 1 }); shake(1.5, 0.1); S60().fireN = (S60().fireN || 0) + 1; } });
+    onEnd: pr => { gridQuery(tx, ty, R, e => damageEnemy(e, d, { src: 'fireball', kb: 80, fx: tx, fy: ty })); Ag().booms.push({ x: tx, y: ty, R, t: 0, dur: 0.35, fire: 1, p: AP111('afire', tx, ty, { s: R / 46 }) }); shake(1.5, 0.1); S60().fireN = (S60().fireN || 0) + 1; } });
   return C.cd * ac63(w, S);
 }
 // 미늘 줄화살: 줄 달린 미늘 화살을 박아 줄이 이어진 동안 계속 파고듦, 쓰러지면 줄을 되감아 다음 적에게 바로 다시 박음 (궁수가 움직이면 줄이 풀림)
 function fBarb63(w, S) {
   const C = A63C.barb, p = G.p, R = C.range * S.area, e0 = w.lk63;
   if (e0 && !e0.dead && dist2(p.x, p.y, e0.x, e0.y) <= (R * C.keep) ** 2) {
-    damageEnemy(e0, C.dmg * ak63(w, S) * HBK63, { src: 'lamp' }); w.lkT63 = G.time; w.tw63 = G.time;
+    damageEnemy(e0, C.dmg * ak63(w, S) * HBK63, { src: 'lamp' }); w.lkT63 = G.time; w.tw63 = G.time; AP111('abite', e0.x, e0.y, { e: e0, rot: Math.atan2(e0.y - p.y, e0.x - p.x) });
     return 'tick';
   }
-  const nx = nearestEnemy(p.x, p.y, R); if (!nx) { w.lk63 = null; return false; }
-  if (e0 && e0.dead) { Ag().lines.push({ x: e0.x, y: e0.y, reel: 1, t: 0, dur: C.reel }); S60().reel = (S60().reel || 0) + 1; w.lk63 = null; return C.reel; }   // 되감기 → 0.2초 뒤 다시 박음
+  const nx = nearV60(p.x, p.y, R); if (!nx) { w.lk63 = null; return false; }
+  if (e0 && e0.dead) { Ag().lines.push({ x: e0.x, y: e0.y, reel: 1, t: 0, dur: C.reel, p: AP111('areel', p.x, p.y - 4, { rot: Math.atan2(e0.y - p.y + 4, e0.x - p.x), sx: Math.hypot(e0.x - p.x, e0.y - p.y) / 112, sy: AS111 }) }); S60().reel = (S60().reel || 0) + 1; w.lk63 = null; return C.reel; }   // 되감기 → 0.2초 뒤 다시 박음
   w.lk63 = nx; w.lkT63 = G.time; S60().barb = (S60().barb || 0) + 1;
   arrow63({ x: p.x, y: p.y, a: ang63(p.x, p.y, nx), sp: 900, L: Math.sqrt(dist2(p.x, p.y, nx.x, nx.y)), noHit: true, kind: 'barb', dmg: 0, src: 'lamp' });
   damageEnemy(nx, C.dmg * ak63(w, S) * HBK63, { src: 'lamp' });
@@ -255,22 +260,22 @@ function fBarb63(w, S) {
 // 우는살: 날카로운 소리를 내며 멀리 날아가 지나는 길의 적을 움찔하게 하고(피해 없음), 꽂힌 자리에서 큰 소리 고리가 퍼짐
 function fWhistle63(w, S) {
   const C = A63C.whistle, p = G.p, R0 = C.range * S.area; let far = null, fd = -1;
-  gridQuery(p.x, p.y, R0, e => { if (e.dead) return; const d = dist2(p.x, p.y, e.x, e.y); if (d <= R0 * R0 && d > fd) { fd = d; far = e; } });
+  gridQuery(p.x, p.y, R0, e => { if (e.dead || !vis60(e)) return; const d = dist2(p.x, p.y, e.x, e.y); if (d <= R0 * R0 && d > fd) { fd = d; far = e; } });
   if (!far) return false;
   const tx = far.x, ty = far.y, R = C.R * S.area, d = FREF60.bell * ak63(w, S) * HBK63;
   arrow63({ x: p.x, y: p.y, a: Math.atan2(ty - p.y, tx - p.x), sp: C.sp, L: Math.sqrt(fd), r: C.w / 2, noHit: true, kind: 'whistle', dmg: 0, src: 'bell',
-    pass: e => { stun60(e, C.stun); S60().whPass = (S60().whPass || 0) + 1; },
-    onEnd: () => { gridQuery(tx, ty, R, e => { damageEnemy(e, d, { src: 'bell' }); if (!e.dead) stun60(e, C.stun); }); Ag().rings.push({ x: tx, y: ty, R, t: 0, dur: 0.4 }); S60().whistle = (S60().whistle || 0) + 1; } });
+    pass: e => { AP111('aflinch', e.x, e.y, { e, s: e.r / 14 }); stun60(e, C.stun); S60().whPass = (S60().whPass || 0) + 1; },
+    onEnd: () => { gridQuery(tx, ty, R, e => { damageEnemy(e, d, { src: 'bell' }); if (!e.dead) stun60(e, C.stun); }); Ag().rings.push({ x: tx, y: ty, R, t: 0, dur: 0.4, p: AP111('ahowl', tx, ty, { s: R / 112 }) }); S60().whistle = (S60().whistle || 0) + 1; } });
   return C.cd * ac63(w, S);
 }
 // 가시줄 화살: 가시 덩굴을 감아 둔 화살이 꽂히면 덩굴이 풀려 그 적과 곁의 최대 2마리 다리를 휘감아 묶음
 function fVine63(w, S) {
-  const C = A63C.vine, p = G.p, tg = nearestEnemy(p.x, p.y, C.range * S.area); if (!tg) return false;
+  const C = A63C.vine, p = G.p, tg = nearV60(p.x, p.y, C.range * S.area); if (!tg) return false;
   const d = FREF60.thorn * ak63(w, S) * HBK63, R = C.near * S.area;
   arrow63({ x: p.x, y: p.y, a: ang63(p.x, p.y, tg), sp: C.sp, L: C.range * S.area, dmg: d, src: 'thorn', kind: 'vine',
     onHit: (e, pr) => { const L = [e].concat(nearN60(e.x, e.y, R, C.more + 1).filter(o => o !== e).slice(0, C.more)), F = F60();
-      for (const o of L) { damageEnemy(o, pr.dmg, hitOpt63(pr)); if (!o.dead) root60(o, C.root); if (F.vines.length < 40) F.vines.push({ x: o.x, y: o.y, R: o.r + 6, e: o, t: 0, dur: Math.max(0.55, C.root + 0.15), col: ACOL().c1, s: rand(7) }); }
-      if (L.length > 1) Ag().lines.push({ x: e.x, y: e.y, vine: L.slice(1), t: 0, dur: 0.3 });
+      for (const o of L) { damageEnemy(o, pr.dmg, hitOpt63(pr)); if (!o.dead) root60(o, C.root); if (!AP111('awrap', o.x, o.y, { e: o, s: o.r / 14 }) && F.vines.length < 40) F.vines.push({ x: o.x, y: o.y, R: o.r + 6, e: o, t: 0, dur: Math.max(0.55, C.root + 0.15), col: ACOL().c1, s: rand(7) }); }
+      if (L.length > 1) { let ok = PFX72.on('alash'); if (ok) for (const o of L.slice(1)) AP111('alash', e.x, e.y, { rot: Math.atan2(o.y - e.y, o.x - e.x), sx: Math.hypot(o.x - e.x, o.y - e.y) / 48, sy: AS111 }); else Ag().lines.push({ x: e.x, y: e.y, vine: L.slice(1), t: 0, dur: 0.3 }); }
       S60().vineN = (S60().vineN || 0) + L.length; } });
   return C.cd * ac63(w, S);
 }
@@ -292,13 +297,13 @@ Object.assign(HERO60.archer, {
   fire: af63(aBow63),
   stat(w) { const b = stillBonus63(); return b > 0 ? { cd: 1 / (1 + b) } : {}; },
   onHit(e, o) {
-    if (!e.dead && o && o.src) { const w = G.p.weapons.find(x => x.id === o.src); if (own63(w)) e.fl63 = G.time + A63C.flinch.t; }   // 0.70 움찔 (전용·연성 화살만)
+    if (!e.dead && o && o.src) { const w = G.p.weapons.find(x => x.id === o.src); if (own63(w)) { if (!(e.fl63 > G.time) || !e.fl111 || e.fl111.dead) e.fl111 = AP111('aflinch', e.x, e.y, { e, s: e.r / 14 }); e.fl63 = G.time + A63C.flinch.t; } }   // 0.70 움찔 (전용·연성 화살만)
     // 0.69 버티기 사격 (대규모 밸런스: 서 있는 동안 몰려든 적에 맞아 쓰러지는 구조 보완, 밀어냄 기준점 = 캐릭터)
     const p = G.p, C = A63C.guard; if ((p.moving && !(Ag().hunt > 0)) || e.dead || !noBoss60(e) || (e.ag63 || 0) > G.time) return;
     const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > C.R + e.r) return;
     e.ag63 = G.time + C.once; e.kbx += dx / d * C.kb * JUICE.kbMul; e.kby += dy / d * C.kb * JUICE.kbMul; S60().guard = (S60().guard || 0) + 1;
   },
-  onPick() { G.a63 = null; Ag(); },
+  onPick() { G.a63 = null; Ag(); PFX72.want(A111KEYS); },
   ultFn(k) { return k === 'A' ? ultGaze63 : k === 'B' ? ultStorm63 : ultHunt63; },
   tick(dt) {
     const A = Ag(), p = G.p;
@@ -308,7 +313,9 @@ Object.assign(HERO60.archer, {
       A.mov = 0; A.still += dt; }
     if (A.hunt > 0) A.hunt -= dt;
     if (A.gaze > 0) A.gaze -= dt;
-    volleyTick63(dt); stormTick63(dt); arTick63(dt); perchTick63(dt);
+    volleyTick63(dt); stormTick63(dt); arTick63(dt); perchTick63(dt); PFX72.tick(dt);
+    if (A.stormP && !(A.storm > 0)) { A.stormP.life = A.stormP.t; A.stormP = null; }
+    if (A.huntP && !(A.hunt > 0)) { A.huntP.life = A.huntP.t; A.huntP = null; }
     for (const k of ['knives', 'booms', 'rings', 'lines']) { const L = A[k]; for (const o of L) o.t += dt; A[k] = L.filter(o => o.t < o.dur + (o.fly || 0)); }
     const S6 = S60(); S6.stillT = (S6.stillT || 0) + (p.moving ? 0 : dt); S6.moveT = (S6.moveT || 0) + (p.moving ? dt : 0);
     if (nearestEnemy(p.x, p.y, WEAPONS.arrow.base.range)) { if (p.moving) S6.rngMove = (S6.rngMove || 0) + dt; else S6.rngStill = (S6.rngStill || 0) + dt; }   // 시험 집계: 사거리 안에 적이 있을 때 서 있던 시간
@@ -417,6 +424,9 @@ autoVec = function () {
 /* ---------- 그리기 (임시 도형, 최종본 아님) ---------- */
 function drawArrow63(c, pr, H) {
   const a = Math.atan2(pr.vy, pr.vx), ux = Math.cos(a), uy = Math.sin(a), x = pr.x, y = pr.y;
+  if (pr.kind === 'giant' && PFX72.on('agiant')) return;                                // 0.80 거대 화살 = 발사 순간 굵은 빛 줄기 이펙트
+  if ((pr.kind === 'arrow' || pr.kind === 'long' || pr.kind === 'quick') && PFX72.at(c, pr.silver ? 'ashotS' : 'ashot' + (pr.fl111 || 0), x, y, pr.t, { dir: a, s: AS111 })) return;
+  if (pr.kind === 'whistle' && PFX72.at(c, 'awhine', x, y, pr.t, { dir: a, s: AS111 })) return;
   const L = pr.kind === 'giant' ? 34 : pr.kind === 'quick' ? 12 : 16;
   if (pr.silver || pr.kind === 'giant') {                                             // 무기 각성 공통: 화살 깃 빛 꼬리
     c.globalAlpha = 0.35; c.strokeStyle = H.c3; c.lineWidth = pr.kind === 'giant' ? pr.r * 1.2 : 3; c.beginPath(); c.moveTo(x - ux * (L + 26), y - uy * (L + 26)); c.lineTo(x - ux * L, y - uy * L); c.stroke();
@@ -442,9 +452,9 @@ function drawA63(c) {
     c.strokeStyle = b.aw ? '#e8eef6' : '#d8d0b8'; c.lineWidth = b.aw ? 1.6 : 1; c.beginPath(); c.moveTo(x + Math.cos(a - 1.2) * 11, y + Math.sin(a - 1.2) * 11); c.lineTo(x - Math.cos(a) * 4 * drawK, y - Math.sin(a) * 4 * drawK); c.lineTo(x + Math.cos(a + 1.2) * 11, y + Math.sin(a + 1.2) * 11); c.stroke();
   }
   const sb = stillBonus63();                                                           // 정지 표시: 발밑 연두 고리 (서 있는 동안, 매의 눈은 단계마다 진해짐)
-  if (sb > 0 && !(A.storm > 0)) { c.globalAlpha = 0.25 + 0.3 * (sb / A63C.eye.max); c.strokeStyle = H.c1; c.lineWidth = 1.5; c.beginPath(); c.ellipse(p.x, p.y + 12, 13 + sb * 3, 5 + sb, 0, 0, tau); c.stroke(); }
+  if (sb > 0 && !(A.storm > 0) && !PFX72.on('afocus3')) { c.globalAlpha = 0.25 + 0.3 * (sb / A63C.eye.max); c.strokeStyle = H.c1; c.lineWidth = 1.5; c.beginPath(); c.ellipse(p.x, p.y + 12, 13 + sb * 3, 5 + sb, 0, 0, tau); c.stroke(); }
   if (A.gaze > 0) { c.globalAlpha = 0.18; c.strokeStyle = H.c3; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.arc(p.x, p.y, VIEW.w * 0.5, 0, tau); c.stroke(); c.setLineDash([]); }
-  if (A.storm > 0) { c.globalAlpha = 0.5; c.strokeStyle = H.c1; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, 22, A.stormA, A.stormA + 4); c.stroke(); }
+  if (A.storm > 0 && !A.stormP) { c.globalAlpha = 0.5; c.strokeStyle = H.c1; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, 22, A.stormA, A.stormA + 4); c.stroke(); }
   for (const o of A.perches) {                                                         // 매 횃대: 나무 기둥 + 가로대 + 앉은 매
     const fade = Math.min(1, o.t * 5) * (o.t > A63C.perch.life - 0.6 ? (A63C.perch.life - o.t) / 0.6 : 1);
     c.globalAlpha = fade; c.strokeStyle = '#6b4a2b'; c.lineWidth = 3; c.beginPath(); c.moveTo(o.x, o.y + 10); c.lineTo(o.x, o.y - 14); c.moveTo(o.x - 8, o.y - 14); c.lineTo(o.x + 8, o.y - 14); c.stroke();
@@ -453,30 +463,36 @@ function drawA63(c) {
     c.fillStyle = '#8a6a48'; c.beginPath(); c.ellipse(hx, hy, 5, 4, 0, 0, tau); c.fill();
     const fl = h ? Math.sin(G.time * 30) * 5 : 1; c.beginPath(); c.moveTo(hx - 2, hy); c.lineTo(hx - 9, hy - fl); c.lineTo(hx - 3, hy + 2); c.moveTo(hx + 2, hy); c.lineTo(hx + 9, hy - fl); c.lineTo(hx + 3, hy + 2); c.fill();
     c.fillStyle = '#f0d070'; c.fillRect(hx + 3, hy - 3, 2, 2);
-    if (h && h.hit && h.t < A63C.perch.fly + 0.12) { c.strokeStyle = H.c3; c.lineWidth = 1.5; c.beginPath(); for (let i = -1; i <= 1; i++) { c.moveTo(h.ex - 6 + i * 4, h.ey - 6); c.lineTo(h.ex + 2 + i * 4, h.ey + 6); } c.stroke(); }   // 할퀸 자국
+    if (h && h.hit && !h.cl && h.t < A63C.perch.fly + 0.12) { c.strokeStyle = H.c3; c.lineWidth = 1.5; c.beginPath(); for (let i = -1; i <= 1; i++) { c.moveTo(h.ex - 6 + i * 4, h.ey - 6); c.lineTo(h.ex + 2 + i * 4, h.ey + 6); } c.stroke(); }   // 할퀸 자국
   }
   const lw = p.weapons.find(w => w.fu && w.fu.job === 'archer' && w.id === 'lamp');   // 미늘 줄화살: 궁수와 적 사이 팽팽한 가는 줄, 파고들 때마다 떨림
   if (lw && lw.lk63 && !lw.lk63.dead && G.time - (lw.lkT63 || 0) < 0.5) {
     const e = lw.lk63, tr = G.time - (lw.tw63 || 0) < 0.08 ? 2 : 0, mx = (p.x + e.x) / 2, my = (p.y + e.y) / 2 + (tr ? Math.sin(G.time * 60) * tr : 0);
+    if (!PFX72.at(c, 'arope', p.x, p.y - 4, Math.min(G.time - (lw.tw63 || lw.lkT63 || 0), PFX72.dur('arope') * 0.95), { rot: Math.atan2(e.y - p.y + 4, e.x - p.x), sx: Math.hypot(e.x - p.x, e.y - p.y + 4) / 112, sy: AS111 })) {   // 0.80 팽팽한 줄 (파고들 때마다 1번 떨림)
     c.globalAlpha = 0.9; c.strokeStyle = '#e8e0c8'; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, p.y - 4); c.quadraticCurveTo(mx, my, e.x, e.y); c.stroke();
-    c.fillStyle = H.c2; c.beginPath(); c.arc(e.x, e.y, 2.5 + tr, 0, tau); c.fill();
+    c.fillStyle = H.c2; c.beginPath(); c.arc(e.x, e.y, 2.5 + tr, 0, tau); c.fill(); }
   }
   for (const pr of A.ar) drawArrow63(c, pr, H);
   for (const K of A.knives) {                                                          // 사냥칼: 회전하며 날아가 바닥에 꽂힘
     const f = Math.min(1, K.t / K.fly), x = K.x0 + (K.x - K.x0) * f, y = K.y0 + (K.y - K.y0) * f, rot = f < 1 ? K.t * 24 : 2.3;
+    if (f < 1 ? PFX72.at(c, 'aknife', x, y, K.t, { s: AS111 }) : K.p) continue;
     c.globalAlpha = f < 1 ? 1 : Math.max(0, 1 - (K.t - K.fly) / K.dur); c.save(); c.translate(x, y); c.rotate(rot);
     c.fillStyle = '#d8dce0'; c.beginPath(); c.moveTo(8, 0); c.lineTo(0, -2.5); c.lineTo(0, 2.5); c.closePath(); c.fill(); c.fillStyle = H.c2; c.fillRect(-6, -1.5, 6, 3); c.restore();
   }
-  for (const o of A.booms) { const k = o.t / o.dur;
+  for (const o of A.booms) { const k = o.t / o.dur; if (o.p) continue;
     if (o.fire) { c.globalAlpha = 1 - k; c.fillStyle = '#ff8a2a'; c.beginPath(); c.arc(o.x, o.y, o.R * (0.4 + 0.6 * Math.min(1, k * 3)), 0, tau); c.fill(); c.globalAlpha = (1 - k) * 0.9; c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(o.x, o.y, o.R * 0.45 * (1 - k * 0.5), 0, tau); c.fill(); continue; }   // 화염구 모양 불덩이
     if (o.moon) { c.globalAlpha = 1 - k; c.strokeStyle = '#eef4f8'; c.lineWidth = 4; c.beginPath(); c.arc(o.x, o.y, o.R, o.a - 1.3, o.a + 1.3); c.stroke(); c.strokeStyle = H.c1; c.lineWidth = 1.5; c.stroke(); continue; }
     if (o.rain) { c.globalAlpha = 1 - k; c.strokeStyle = H.c3; c.lineWidth = 2; c.beginPath(); c.moveTo(o.x, o.y - 26 * (1 - Math.min(1, k * 4))); c.lineTo(o.x, o.y); c.stroke(); c.strokeStyle = H.c1; c.beginPath(); c.arc(o.x, o.y, o.R * k, 0, tau); c.stroke(); }
   }
-  for (const o of A.rings) { const k = o.t / o.dur; c.globalAlpha = 0.7 * (1 - k); c.strokeStyle = H.c3; c.lineWidth = 5; c.beginPath(); c.arc(o.x, o.y, o.R * (0.2 + 0.8 * k), 0, tau); c.stroke(); c.strokeStyle = H.c1; c.lineWidth = 1.5; c.stroke(); }   // 우는살 소리 고리
-  for (const o of A.lines) { const k = o.t / o.dur;
+  for (const o of A.rings) { const k = o.t / o.dur; if (o.p) continue; c.globalAlpha = 0.7 * (1 - k); c.strokeStyle = H.c3; c.lineWidth = 5; c.beginPath(); c.arc(o.x, o.y, o.R * (0.2 + 0.8 * k), 0, tau); c.stroke(); c.strokeStyle = H.c1; c.lineWidth = 1.5; c.stroke(); }   // 우는살 소리 고리
+  for (const o of A.lines) { const k = o.t / o.dur; if (o.p) continue;
     if (o.up) { c.globalAlpha = 1 - k; c.strokeStyle = H.c3; c.lineWidth = 2; c.beginPath(); c.moveTo(o.x, o.y - 10 - k * 160); c.lineTo(o.x, o.y - 30 - k * 160); c.stroke(); continue; }   // 하늘로 쏜 화살
     if (o.reel) { c.globalAlpha = 1 - k; c.strokeStyle = '#e8e0c8'; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, p.y - 4); c.lineTo(o.x + (p.x - o.x) * k, o.y + (p.y - o.y) * k); c.stroke(); continue; }   // 줄 되감기
     if (o.vine) { c.globalAlpha = 1 - k; c.strokeStyle = '#6faa4a'; c.lineWidth = 2; for (const e of o.vine) { if (e.dead) continue; c.beginPath(); c.moveTo(o.x, o.y); c.quadraticCurveTo((o.x + e.x) / 2, (o.y + e.y) / 2 - 8, e.x, e.y + e.r * 0.6); c.stroke(); } }   // 풀려 튀는 덩굴
   }
   c.globalAlpha = 1;
+  PFX72.draw(c);
+  if (PFX72.count() >= 3 && typeof markP72 === 'function') markP72(c, p);
 }
+/* 0.80 집중(정지 공속) 발밑 깃 표식: 바닥 층 (적·캐릭터 아래) */
+PFX72.unders.push(c => { if (!isA63() || !G.a63 || G.a63.storm > 0) return; const lv = focusLv111(); if (lv) PFX72.at(c, 'afocus' + lv, G.p.x, G.p.y + 10, G.time, { s: AS111, sy: AS111 * 0.6 }); });
